@@ -3844,7 +3844,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get claudeGuardFallbackPolicy => '兜底规则';
 
   @override
-  String get claudeGuardFallbackPolicyDesc => '原配置无 MATCH 时自动补充大陆直连与专属节点兜底';
+  String get claudeGuardFallbackPolicyDesc =>
+      '确保国内与内网直连，其余未命中规则统一经「🐟 兜底分流」默认走专属节点（可手动切换）';
 
   @override
   String get claudeGuardModeLocked => '已锁定为规则模式';

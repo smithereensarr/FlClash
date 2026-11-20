@@ -1172,7 +1172,7 @@
   "claudeGuardWebRtcPolicy": "Защита WebRTC / STUN",
   "claudeGuardWebRtcPolicyDesc": "Зарубежный STUN/TURN идёт через выделенный узел (при отказе блокируется), QUIC для Claude блокируется, звонки в Китае идут напрямую",
   "claudeGuardFallbackPolicy": "Резервное правило",
-  "claudeGuardFallbackPolicyDesc": "Добавляет DIRECT для Китая и MATCH на выделенный узел, если в профиле нет MATCH",
+  "claudeGuardFallbackPolicyDesc": "Сохраняет DIRECT для Китая и локальных сетей, а остальной трафик направляет через резервную группу на выделенный узел",
   "claudeGuardModeLocked": "Зафиксирован режим правил",
   "claudeGuardTunEnforced": "Требуется TUN",
   "claudeGuardTunAuthorize": "Авторизовать TUN",

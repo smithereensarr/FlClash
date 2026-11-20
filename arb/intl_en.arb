@@ -1307,7 +1307,7 @@
   "claudeGuardWebRtcPolicy": "WebRTC / STUN protection",
   "claudeGuardWebRtcPolicyDesc": "Route overseas STUN/TURN via the dedicated node (blocked on fail-closed), block Claude QUIC, keep Mainland calls direct",
   "claudeGuardFallbackPolicy": "Fallback rule",
-  "claudeGuardFallbackPolicyDesc": "Appends China direct and dedicated node MATCH when profile has no MATCH",
+  "claudeGuardFallbackPolicyDesc": "Keeps China & private networks direct and routes unmatched traffic via the Fallback group (defaults to dedicated node)",
   "claudeGuardModeLocked": "Locked to Rule mode",
   "claudeGuardTunEnforced": "TUN required",
   "claudeGuardTunAuthorize": "Authorize TUN",

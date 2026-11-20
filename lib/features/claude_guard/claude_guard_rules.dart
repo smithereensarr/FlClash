@@ -108,10 +108,31 @@ const claudeGuardCnDirectRules = <String>[
   'GEOIP,CN,DIRECT,no-resolve',
 ];
 
-const claudeGuardServiceGroups = <({String name, bool directFirst})>[
-  (name: claudeGuardGoogleGroupName, directFirst: false),
-  (name: claudeGuardAppleGroupName, directFirst: true),
-];
+enum ClaudeGuardServiceGroupMode {
+  proxyFirst('proxy-first'),
+  directFirst('direct-first'),
+  guardFirst('guard-first');
+
+  final String wireValue;
+
+  const ClaudeGuardServiceGroupMode(this.wireValue);
+}
+
+const claudeGuardServiceGroups =
+    <({String name, ClaudeGuardServiceGroupMode mode})>[
+      (
+        name: claudeGuardGoogleGroupName,
+        mode: ClaudeGuardServiceGroupMode.proxyFirst,
+      ),
+      (
+        name: claudeGuardAppleGroupName,
+        mode: ClaudeGuardServiceGroupMode.directFirst,
+      ),
+      (
+        name: claudeGuardFallbackGroupName,
+        mode: ClaudeGuardServiceGroupMode.guardFirst,
+      ),
+    ];
 
 const claudeGuardServiceGroupRules = <String>[
   'GEOSITE,youtube,$claudeGuardGoogleGroupName',
@@ -190,47 +211,290 @@ List<String> claudeGuardPinnedRules(ClaudeGuardRuntime runtime) => <String>[
   ...claudeGuardServiceGroupRules,
 ];
 
-List<String> claudeGuardFallbackRules(ClaudeGuardRuntime runtime) => <String>[
-  runtime.isActive ? 'MATCH,$claudeGuardNodeName' : 'MATCH,REJECT-DROP',
-];
+List<String> claudeGuardFallbackRules(ClaudeGuardRuntime runtime) =>
+    const <String>['MATCH,$claudeGuardFallbackGroupName'];
+
+const _commaPayloadRuleTypes = <String>{
+  'NOT',
+  'OR',
+  'AND',
+  'SUB-RULE',
+  'DOMAIN-REGEX',
+  'PROCESS-NAME-REGEX',
+  'PROCESS-PATH-REGEX',
+};
+
+const _ipRuleTypesNeedingNoResolve = <String>{
+  'IP-CIDR',
+  'IP-CIDR6',
+  'GEOIP',
+  'IP-ASN',
+  'IP-SUFFIX',
+};
+
+class _ParsedRule {
+  final String type;
+  final String payload;
+  final String target;
+  final List<String> params;
+
+  const _ParsedRule({
+    required this.type,
+    required this.payload,
+    required this.target,
+    required this.params,
+  });
+
+  bool get hasSrc => params.any((param) => param.trim().toLowerCase() == 'src');
+
+  bool get hasNoResolve =>
+      params.any((param) => param.trim().toLowerCase() == 'no-resolve');
+}
+
+_ParsedRule _parseRule(String raw) {
+  final item = [for (final part in raw.split(',')) part.trim()];
+  if (item.isEmpty) {
+    return const _ParsedRule(type: '', payload: '', target: '', params: []);
+  }
+  final type = item[0].toUpperCase();
+  if (item.length == 1) {
+    return _ParsedRule(type: type, payload: '', target: '', params: const []);
+  }
+  if (type == 'MATCH') {
+    return _ParsedRule(
+      type: type,
+      payload: '',
+      target: item[1],
+      params: const [],
+    );
+  }
+  if (_commaPayloadRuleTypes.contains(type)) {
+    final target = item.last;
+    final payload = item.sublist(1, item.length - 1).join(',');
+    return _ParsedRule(
+      type: type,
+      payload: payload,
+      target: target,
+      params: const [],
+    );
+  }
+  final payload = item[1];
+  final target = item.length > 2 ? item[2] : '';
+  final params = item.length > 3 ? item.sublist(3) : const <String>[];
+  return _ParsedRule(
+    type: type,
+    payload: payload,
+    target: target,
+    params: params,
+  );
+}
 
 bool hasMatchRule(Iterable<String> rules) {
   for (final rule in rules) {
-    final comma = rule.indexOf(',');
-    final kind = (comma < 0 ? rule : rule.substring(0, comma)).trim();
-    if (kind.toUpperCase() == 'MATCH') {
+    if (_parseRule(rule).type == 'MATCH') {
       return true;
     }
   }
   return false;
 }
 
-bool hasCnDirectRule(Iterable<String> rules) {
+String? _firstMatchTarget(Iterable<String> rules) {
   for (final rule in rules) {
-    final parts = rule.split(',');
-    if (parts.length < 3) {
+    final parsed = _parseRule(rule);
+    if (parsed.type == 'MATCH' && parsed.target.isNotEmpty) {
+      return parsed.target;
+    }
+  }
+  return null;
+}
+
+bool _isDirectLikeTarget(String target, Set<String> directGroups) {
+  final trimmed = target.trim();
+  return trimmed.toUpperCase() == 'DIRECT' || directGroups.contains(trimmed);
+}
+
+const _maxGroupResolutionDepth = 8;
+
+Set<String> _directFirstSelectGroupNames(Object? rawGroups) {
+  if (rawGroups is! List || rawGroups.isEmpty) {
+    return const <String>{};
+  }
+  final firstTargetBySelect = <String, String>{};
+  for (final item in rawGroups) {
+    if (item is! Map) {
       continue;
     }
-    final kind = parts[0].trim().toUpperCase();
-    final payload = parts[1].trim().toLowerCase();
-    final target = parts[2].trim().toUpperCase();
-    if (target != 'DIRECT') {
+    final type = (item['type'] ?? '').toString().trim().toLowerCase();
+    if (type != 'select') {
       continue;
     }
-    if (kind == 'GEOSITE' && (payload == 'cn' || payload == 'geolocation-cn')) {
-      return true;
+    final name = (item['name'] ?? '').toString().trim();
+    if (name.isEmpty) {
+      continue;
     }
-    if (kind == 'GEOIP' && payload == 'cn') {
-      return true;
+    final rawProxies = item['proxies'];
+    if (rawProxies is! List || rawProxies.isEmpty) {
+      continue;
     }
-    if (kind == 'RULE-SET' &&
-        (payload.contains('cn') ||
-            payload.contains('china') ||
-            payload.contains('direct'))) {
+    final first = rawProxies.first.toString().trim();
+    if (first.isNotEmpty) {
+      firstTargetBySelect[name] = first;
+    }
+  }
+  final result = <String>{};
+  for (final name in firstTargetBySelect.keys) {
+    var current = firstTargetBySelect[name];
+    final visited = <String>{name};
+    var depth = 0;
+    while (current != null && depth < _maxGroupResolutionDepth) {
+      if (current.toUpperCase() == 'DIRECT') {
+        result.add(name);
+        break;
+      }
+      if (!visited.add(current)) {
+        break;
+      }
+      current = firstTargetBySelect[current];
+      depth++;
+    }
+  }
+  return result;
+}
+
+Set<String> _ipCidrRuleProviderNames(Object? rawProviders) {
+  if (rawProviders is! Map || rawProviders.isEmpty) {
+    return const <String>{};
+  }
+  final result = <String>{};
+  for (final entry in rawProviders.entries) {
+    final value = entry.value;
+    if (value is! Map) {
+      continue;
+    }
+    final behavior = (value['behavior'] ?? '').toString().trim().toLowerCase();
+    if (behavior == 'ipcidr') {
+      final name = entry.key.toString().trim();
+      if (name.isNotEmpty) {
+        result.add(name);
+      }
+    }
+  }
+  return result;
+}
+
+bool hasCnDirectRule(
+  Iterable<String> rules, {
+  Set<String> directGroups = const <String>{},
+}) {
+  for (final rule in rules) {
+    final parsed = _parseRule(rule);
+    if (parsed.type == 'GEOSITE' &&
+        parsed.payload.toLowerCase() == 'cn' &&
+        _isDirectLikeTarget(parsed.target, directGroups)) {
       return true;
     }
   }
   return false;
+}
+
+bool _hasPrivateDomainDirectRule(
+  Iterable<String> rules,
+  Set<String> directGroups,
+) {
+  for (final rule in rules) {
+    final parsed = _parseRule(rule);
+    if (parsed.type == 'GEOSITE' &&
+        parsed.payload.toLowerCase() == 'private' &&
+        _isDirectLikeTarget(parsed.target, directGroups)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool _hasLanIpDirectRule(Iterable<String> rules, Set<String> directGroups) {
+  for (final rule in rules) {
+    final parsed = _parseRule(rule);
+    if (parsed.hasSrc || !_isDirectLikeTarget(parsed.target, directGroups)) {
+      continue;
+    }
+    final payload = parsed.payload.toLowerCase();
+    if (parsed.type == 'GEOIP' && (payload == 'lan' || payload == 'private')) {
+      return true;
+    }
+    if (parsed.type == 'IP-CIDR' && payload == '192.168.0.0/16') {
+      return true;
+    }
+  }
+  return false;
+}
+
+({int index, String target})? _findFirstGeoIpCnDirect(
+  List<String> rules,
+  Set<String> directGroups,
+) {
+  for (var i = 0; i < rules.length; i++) {
+    final parsed = _parseRule(rules[i]);
+    if (parsed.type == 'GEOIP' &&
+        parsed.payload.toLowerCase() == 'cn' &&
+        !parsed.hasSrc &&
+        _isDirectLikeTarget(parsed.target, directGroups)) {
+      return (
+        index: i,
+        target: parsed.target.toUpperCase() == 'DIRECT'
+            ? 'DIRECT'
+            : parsed.target,
+      );
+    }
+  }
+  return null;
+}
+
+List<String> _buildFinalRules({
+  required List<String> pinnedRules,
+  required List<String> profileRules,
+  required List<String> fallbackRules,
+  required Set<String> directGroups,
+}) {
+  final kept = <String>[
+    for (final rule in profileRules)
+      if (fallbackRules.isEmpty || _parseRule(rule).type != 'MATCH') rule,
+  ];
+  final hasPrivate = _hasPrivateDomainDirectRule(kept, directGroups);
+  final hasLan = _hasLanIpDirectRule(kept, directGroups);
+  final hasCnDomain = hasCnDirectRule(kept, directGroups: directGroups);
+  final anchor = _findFirstGeoIpCnDirect(kept, directGroups);
+
+  final merged = <String>[...pinnedRules];
+  if (anchor != null) {
+    merged.addAll(kept.sublist(0, anchor.index));
+    if (!hasPrivate) {
+      merged.add('GEOSITE,private,DIRECT');
+    }
+    if (!hasLan) {
+      merged.add('GEOIP,LAN,DIRECT,no-resolve');
+    }
+    if (!hasCnDomain) {
+      merged.add('GEOSITE,cn,${anchor.target}');
+    }
+    merged.addAll(kept.sublist(anchor.index));
+  } else {
+    merged.addAll(kept);
+    if (fallbackRules.isNotEmpty) {
+      if (!hasPrivate) {
+        merged.add('GEOSITE,private,DIRECT');
+      }
+      if (!hasLan) {
+        merged.add('GEOIP,LAN,DIRECT,no-resolve');
+      }
+      if (!hasCnDomain) {
+        merged.add('GEOSITE,cn,DIRECT');
+      }
+      merged.add('GEOIP,CN,DIRECT,no-resolve');
+    }
+  }
+  merged.addAll(fallbackRules);
+  return merged;
 }
 
 bool _isStunBypassEntry(String entry) {
@@ -372,23 +636,15 @@ List<Map<String, dynamic>> _mergeProxies(
   Object? existingProxies,
   List<Map<String, dynamic>> injected,
 ) {
-  if (injected.isEmpty) {
-    return existingProxies is List
-        ? [
-            for (final item in existingProxies)
-              if (item is Map) Map<String, dynamic>.from(item),
-          ]
-        : <Map<String, dynamic>>[];
-  }
   final injectedNames = {
     for (final proxy in injected) proxy['name']?.toString() ?? '',
   };
   return [
-    ...injected,
     if (existingProxies is List)
       for (final item in existingProxies)
         if (item is Map && !injectedNames.contains(item['name']?.toString()))
           Map<String, dynamic>.from(item),
+    ...injected,
   ];
 }
 
@@ -407,47 +663,68 @@ const _skippedFirstGroupTargets = <String>{
   'PASS',
 };
 
-bool _isTruthyFlag(Object? value) => value == true || value == 'true';
+const _guardExcludeBothPattern = r'^(?:Claude Guard|Claude Guard Relay)$';
+const _guardExcludeRelayPattern = r'^Claude Guard Relay$';
 
-void injectGuardIntoProxyGroups(
-  Map<dynamic, dynamic> rawConfig,
-  ClaudeGuardRuntime runtime,
-) {
-  if (!runtime.isActive) {
-    return;
+bool _isTruthyFlag(Object? value) =>
+    value == true || value.toString().trim().toLowerCase() == 'true';
+
+String _appendExcludeFilter(Object? existing, String pattern) {
+  final raw = (existing ?? '').toString().trim();
+  if (raw.isEmpty) {
+    return pattern;
   }
-  final groups = rawConfig['proxy-groups'];
-  if (groups is! List || groups.isEmpty) {
-    return;
+  final segments = [
+    for (final part in raw.split('`'))
+      if (part.isNotEmpty) part,
+  ];
+  if (segments.contains(pattern)) {
+    return segments.join('`');
   }
-  final dialerProxy = runtime.guardProxy?['dialer-proxy']?.toString().trim();
-  final updated = <dynamic>[];
-  for (final item in groups) {
-    if (item is! Map) {
-      updated.add(item);
-      continue;
-    }
-    final group = Map<String, dynamic>.from(item);
-    if (_shouldInjectGuardIntoGroup(group, dialerProxy: dialerProxy)) {
-      final rawProxies = group['proxies'];
-      final proxies = rawProxies is List
-          ? [for (final entry in rawProxies) entry.toString()]
-          : <String>[];
-      if (proxies.isEmpty) {
-        group['proxies'] = <String>[claudeGuardNodeName];
-      } else {
-        proxies.insert(1, claudeGuardNodeName);
-        group['proxies'] = proxies;
-      }
-    }
-    updated.add(group);
-  }
-  rawConfig['proxy-groups'] = updated;
+  return [...segments, pattern].join('`');
 }
 
-bool _shouldInjectGuardIntoGroup(
+Set<String> _dialerBlockedGroupNames(Object? rawGroups, String? dialerProxy) {
+  final start = dialerProxy?.trim() ?? '';
+  if (start.isEmpty) {
+    return const <String>{};
+  }
+  final membersByGroup = <String, List<String>>{};
+  if (rawGroups is List) {
+    for (final item in rawGroups) {
+      if (item is! Map) {
+        continue;
+      }
+      final name = (item['name'] ?? '').toString().trim();
+      if (name.isEmpty) {
+        continue;
+      }
+      final rawProxies = item['proxies'];
+      membersByGroup[name] = rawProxies is List
+          ? [for (final entry in rawProxies) entry.toString().trim()]
+          : const <String>[];
+    }
+  }
+  final blocked = <String>{start};
+  final queue = <String>[start];
+  while (queue.isNotEmpty) {
+    final current = queue.removeLast();
+    final members = membersByGroup[current];
+    if (members == null) {
+      continue;
+    }
+    for (final member in members) {
+      if (membersByGroup.containsKey(member) && blocked.add(member)) {
+        queue.add(member);
+      }
+    }
+  }
+  return blocked;
+}
+
+bool _isEligibleUnfilteredSelect(
   Map<String, dynamic> group, {
-  String? dialerProxy,
+  required Set<String> dialerBlocked,
 }) {
   final type = (group['type'] ?? '').toString().trim().toLowerCase();
   if (type != 'select') {
@@ -460,27 +737,21 @@ bool _shouldInjectGuardIntoGroup(
   if (filter.isNotEmpty) {
     return false;
   }
-  if (_isTruthyFlag(group['include-all']) ||
-      _isTruthyFlag(group['include-all-proxies'])) {
-    return false;
-  }
   final name = (group['name'] ?? '').toString().trim();
-  if (name == claudeGuardNodeName ||
-      (dialerProxy != null && dialerProxy.isNotEmpty && name == dialerProxy)) {
+  if (name == claudeGuardNodeName || dialerBlocked.contains(name)) {
     return false;
   }
   final hasUse =
       (group['use'] is List && (group['use'] as List).isNotEmpty) ||
-      _isTruthyFlag(group['include-all-providers']);
+      _isTruthyFlag(group['include-all-providers']) ||
+      _isTruthyFlag(group['include-all']) ||
+      _isTruthyFlag(group['include-all-proxies']);
   final rawProxies = group['proxies'];
   final proxies = rawProxies is List
       ? [for (final entry in rawProxies) entry.toString().trim()]
       : <String>[];
   if (proxies.isEmpty) {
     return hasUse;
-  }
-  if (proxies.contains(claudeGuardNodeName)) {
-    return false;
   }
   if (_skippedFirstGroupTargets.contains(proxies.first.toUpperCase())) {
     return false;
@@ -494,6 +765,68 @@ bool _shouldInjectGuardIntoGroup(
   return true;
 }
 
+void injectGuardIntoProxyGroups(
+  Map<dynamic, dynamic> rawConfig,
+  ClaudeGuardRuntime runtime,
+) {
+  if (!runtime.isActive) {
+    return;
+  }
+  final groups = rawConfig['proxy-groups'];
+  if (groups is! List || groups.isEmpty) {
+    return;
+  }
+  final dialerProxy = runtime.guardProxy?['dialer-proxy']?.toString().trim();
+  final dialerBlocked = _dialerBlockedGroupNames(groups, dialerProxy);
+  final hasRelay = runtime.relayProxy != null;
+  final updated = <dynamic>[];
+  for (final item in groups) {
+    if (item is! Map) {
+      updated.add(item);
+      continue;
+    }
+    final group = Map<String, dynamic>.from(item);
+    final includeAll =
+        _isTruthyFlag(group['include-all']) ||
+        _isTruthyFlag(group['include-all-proxies']);
+    final eligibleSelect = _isEligibleUnfilteredSelect(
+      group,
+      dialerBlocked: dialerBlocked,
+    );
+    if (includeAll) {
+      if (!eligibleSelect) {
+        group['exclude-filter'] = _appendExcludeFilter(
+          group['exclude-filter'],
+          _guardExcludeBothPattern,
+        );
+      } else if (hasRelay) {
+        group['exclude-filter'] = _appendExcludeFilter(
+          group['exclude-filter'],
+          _guardExcludeRelayPattern,
+        );
+      }
+      updated.add(group);
+      continue;
+    }
+    if (eligibleSelect) {
+      final rawProxies = group['proxies'];
+      final proxies = rawProxies is List
+          ? [for (final entry in rawProxies) entry.toString()]
+          : <String>[];
+      if (!proxies.any((entry) => entry.trim() == claudeGuardNodeName)) {
+        if (proxies.isEmpty) {
+          group['proxies'] = <String>[claudeGuardNodeName];
+        } else {
+          proxies.insert(1, claudeGuardNodeName);
+          group['proxies'] = proxies;
+        }
+      }
+    }
+    updated.add(group);
+  }
+  rawConfig['proxy-groups'] = updated;
+}
+
 const _autoGroupTypes = <String>{
   'url-test',
   'fallback',
@@ -503,8 +836,10 @@ const _autoGroupTypes = <String>{
 
 void appendGuardServiceGroups(
   Map<dynamic, dynamic> rawConfig,
-  ClaudeGuardRuntime runtime,
-) {
+  ClaudeGuardRuntime runtime, {
+  String? originalMatchTarget,
+  Set<String> dialerBlocked = const <String>{},
+}) {
   final rawGroups = rawConfig['proxy-groups'];
   final groups = rawGroups is List
       ? [
@@ -570,8 +905,26 @@ void appendGuardServiceGroups(
         if (key.toString().trim().isNotEmpty) key.toString().trim(),
   ];
 
-  void addUnique(List<String> target, String value) {
-    if (value.isNotEmpty && !target.contains(value)) {
+  String? resolveValidMatchTarget(String groupName) {
+    final trimmed = originalMatchTarget?.trim() ?? '';
+    if (trimmed.isEmpty ||
+        trimmed == groupName ||
+        trimmed == claudeGuardNodeName ||
+        trimmed == claudeGuardRelayName) {
+      return null;
+    }
+    final upper = trimmed.toUpperCase();
+    if (_skippedFirstGroupTargets.contains(upper)) {
+      return upper;
+    }
+    if (existingNames.contains(trimmed) || proxyCandidates.contains(trimmed)) {
+      return trimmed;
+    }
+    return null;
+  }
+
+  void addUnique(List<String> target, String? value) {
+    if (value != null && value.isNotEmpty && !target.contains(value)) {
       target.add(value);
     }
   }
@@ -580,35 +933,69 @@ void appendGuardServiceGroups(
     if (existingNames.contains(spec.name)) {
       continue;
     }
+    final canIncludeGuard =
+        runtime.isActive && !dialerBlocked.contains(spec.name);
     final proxies = <String>[];
-    if (spec.directFirst) {
-      addUnique(proxies, 'DIRECT');
-      if (runtime.isActive) {
-        addUnique(proxies, claudeGuardNodeName);
-      }
-      for (final name in groupCandidates) {
-        addUnique(proxies, name);
-      }
-      for (final name in proxyCandidates) {
-        addUnique(proxies, name);
-      }
-    } else {
-      if (groupCandidates.isNotEmpty) {
-        addUnique(proxies, groupCandidates.first);
-      }
-      if (runtime.isActive) {
-        addUnique(proxies, claudeGuardNodeName);
-      }
-      for (final name in groupCandidates.skip(1)) {
-        addUnique(proxies, name);
-      }
-      addUnique(proxies, 'DIRECT');
-      for (final name in proxyCandidates) {
-        addUnique(proxies, name);
-      }
-      if (proxies.isEmpty && providerNames.isEmpty) {
-        proxies.add('DIRECT');
-      }
+    switch (spec.mode) {
+      case ClaudeGuardServiceGroupMode.directFirst:
+        addUnique(proxies, 'DIRECT');
+        if (canIncludeGuard) {
+          addUnique(proxies, claudeGuardNodeName);
+        }
+        for (final name in groupCandidates) {
+          addUnique(proxies, name);
+        }
+        for (final name in proxyCandidates) {
+          addUnique(proxies, name);
+        }
+      case ClaudeGuardServiceGroupMode.proxyFirst:
+        if (groupCandidates.isNotEmpty) {
+          addUnique(proxies, groupCandidates.first);
+        }
+        if (canIncludeGuard) {
+          addUnique(proxies, claudeGuardNodeName);
+        }
+        for (final name in groupCandidates.skip(1)) {
+          addUnique(proxies, name);
+        }
+        addUnique(proxies, 'DIRECT');
+        for (final name in proxyCandidates) {
+          addUnique(proxies, name);
+        }
+        if (proxies.isEmpty && providerNames.isEmpty) {
+          proxies.add('DIRECT');
+        }
+      case ClaudeGuardServiceGroupMode.guardFirst:
+        final validMatch = resolveValidMatchTarget(spec.name);
+        final hasSubscriptionOutbounds =
+            groupCandidates.isNotEmpty ||
+            proxyCandidates.isNotEmpty ||
+            providerNames.isNotEmpty;
+        if (canIncludeGuard) {
+          addUnique(proxies, claudeGuardNodeName);
+          addUnique(proxies, validMatch);
+          for (final name in groupCandidates) {
+            addUnique(proxies, name);
+          }
+          addUnique(proxies, 'DIRECT');
+          for (final name in proxyCandidates) {
+            addUnique(proxies, name);
+          }
+        } else {
+          addUnique(proxies, validMatch);
+          for (final name in groupCandidates) {
+            addUnique(proxies, name);
+          }
+          if (hasSubscriptionOutbounds) {
+            addUnique(proxies, 'DIRECT');
+          }
+          for (final name in proxyCandidates) {
+            addUnique(proxies, name);
+          }
+          if (proxies.isEmpty && providerNames.isEmpty) {
+            proxies.add('REJECT-DROP');
+          }
+        }
     }
     final group = <String, dynamic>{
       'name': spec.name,
@@ -643,34 +1030,64 @@ bool _isPrimarySelectCandidate(Map<String, dynamic> group) {
       );
 }
 
-const _ipRuleTypesNeedingNoResolve = <String>{
-  'IP-CIDR',
-  'IP-CIDR6',
-  'GEOIP',
-  'IP-ASN',
-};
-
-String ensureNoResolveOnRule(String rule) {
-  final trimmed = rule.trim();
-  final parts = trimmed.split(',');
-  if (parts.length < 3) {
+String ensureNoResolveOnRule(
+  String rule, {
+  Set<String> ipCidrRuleSets = const <String>{},
+}) {
+  final parsed = _parseRule(rule);
+  if (parsed.payload.isEmpty || parsed.target.isEmpty) {
     return rule;
   }
-  final kind = parts[0].trim().toUpperCase();
-  if (!_ipRuleTypesNeedingNoResolve.contains(kind)) {
+  final needsNoResolve =
+      _ipRuleTypesNeedingNoResolve.contains(parsed.type) ||
+      (parsed.type == 'RULE-SET' && ipCidrRuleSets.contains(parsed.payload));
+  if (!needsNoResolve) {
     return rule;
   }
-  for (var i = 3; i < parts.length; i++) {
-    final param = parts[i].trim().toLowerCase();
-    if (param == 'no-resolve' || param == 'src') {
-      return rule;
+  final cleanedParams = <String>[];
+  var hadNoise = false;
+  var hasNoResolveOrSrc = false;
+  for (final param in parsed.params) {
+    final lower = param.toLowerCase();
+    if (lower.isEmpty || lower == 'resolve') {
+      hadNoise = true;
+      continue;
+    }
+    if (lower == 'no-resolve' || lower == 'src') {
+      hasNoResolveOrSrc = true;
+    }
+    if (!cleanedParams.any((item) => item.toLowerCase() == lower)) {
+      cleanedParams.add(param);
+    } else {
+      hadNoise = true;
     }
   }
-  return '$trimmed,no-resolve';
+  if (hasNoResolveOrSrc) {
+    if (!hadNoise) {
+      return rule;
+    }
+    return [
+      parsed.type,
+      parsed.payload,
+      parsed.target,
+      ...cleanedParams,
+    ].join(',');
+  }
+  return [
+    parsed.type,
+    parsed.payload,
+    parsed.target,
+    ...cleanedParams,
+    'no-resolve',
+  ].join(',');
 }
 
-List<String> ensureNoResolveOnIpRules(Iterable<String> rules) => [
-  for (final rule in rules) ensureNoResolveOnRule(rule),
+List<String> ensureNoResolveOnIpRules(
+  Iterable<String> rules, {
+  Set<String> ipCidrRuleSets = const <String>{},
+}) => [
+  for (final rule in rules)
+    ensureNoResolveOnRule(rule, ipCidrRuleSets: ipCidrRuleSets),
 ];
 
 void applyClaudeGuardToConfig(
@@ -697,11 +1114,14 @@ void applyClaudeGuardToConfig(
       : <String, dynamic>{};
   rawConfig['dns'] = hardenGuardDns(currentDns, runtime);
 
-  final existingRules = rawConfig['rules'] is List
-      ? ensureNoResolveOnIpRules([
-          for (final item in rawConfig['rules'] as List) item.toString(),
-        ])
+  final ipCidrRuleSets = _ipCidrRuleProviderNames(rawConfig['rule-providers']);
+  final rawRules = rawConfig['rules'] is List
+      ? [for (final item in rawConfig['rules'] as List) item.toString()]
       : <String>[];
+  final existingRules = ensureNoResolveOnIpRules(
+    rawRules,
+    ipCidrRuleSets: ipCidrRuleSets,
+  );
   final pinnedRules = claudeGuardPinnedRules(runtime);
   final fallbackRules = claudeGuardFallbackRules(runtime);
 
@@ -719,7 +1139,7 @@ void applyClaudeGuardToConfig(
     }
     rawConfig[claudeGuardOverlayServiceGroupsKey] = [
       for (final spec in claudeGuardServiceGroups)
-        {'name': spec.name, 'direct-first': spec.directFirst},
+        {'name': spec.name, 'mode': spec.mode.wireValue},
     ];
     rawConfig[claudeGuardOverlayCnRulesKey] = List<String>.from(
       claudeGuardCnDirectRules,
@@ -728,20 +1148,30 @@ void applyClaudeGuardToConfig(
     return;
   }
 
+  final originalMatchTarget = _firstMatchTarget(existingRules);
   if (runtime.injectedProxies.isNotEmpty) {
     rawConfig['proxies'] = _mergeProxies(
       rawConfig['proxies'],
       runtime.injectedProxies,
     );
   }
+  final dialerProxy = runtime.guardProxy?['dialer-proxy']?.toString().trim();
+  final dialerBlocked = _dialerBlockedGroupNames(
+    rawConfig['proxy-groups'],
+    dialerProxy,
+  );
+  final directGroups = _directFirstSelectGroupNames(rawConfig['proxy-groups']);
   injectGuardIntoProxyGroups(rawConfig, runtime);
-  appendGuardServiceGroups(rawConfig, runtime);
-  final mergedRules = <String>[...pinnedRules, ...existingRules];
-  if (!hasMatchRule(existingRules)) {
-    if (!hasCnDirectRule(existingRules)) {
-      mergedRules.addAll(claudeGuardCnDirectRules);
-    }
-    mergedRules.addAll(fallbackRules);
-  }
-  rawConfig['rules'] = mergedRules;
+  appendGuardServiceGroups(
+    rawConfig,
+    runtime,
+    originalMatchTarget: originalMatchTarget,
+    dialerBlocked: dialerBlocked,
+  );
+  rawConfig['rules'] = _buildFinalRules(
+    pinnedRules: pinnedRules,
+    profileRules: existingRules,
+    fallbackRules: fallbackRules,
+    directGroups: directGroups,
+  );
 }

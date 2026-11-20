@@ -4127,7 +4127,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get claudeGuardFallbackPolicyDesc =>
-      'Ajoute Chine direct et MATCH vers le nœud dédié si le profil n\'a pas de MATCH';
+      'Garde la Chine et les réseaux privés en direct, et route le trafic non assorti via le groupe de repli (nœud dédié par défaut)';
 
   @override
   String get claudeGuardModeLocked => 'Verrouillé sur le mode Règles';

@@ -4075,7 +4075,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get claudeGuardFallbackPolicyDesc =>
-      'Добавляет DIRECT для Китая и MATCH на выделенный узел, если в профиле нет MATCH';
+      'Сохраняет DIRECT для Китая и локальных сетей, а остальной трафик направляет через резервную группу на выделенный узел';
 
   @override
   String get claudeGuardModeLocked => 'Зафиксирован режим правил';

@@ -7149,7 +7149,7 @@ abstract class AppLocalizations {
   /// No description provided for @claudeGuardFallbackPolicyDesc.
   ///
   /// In en, this message translates to:
-  /// **'Appends China direct and dedicated node MATCH when profile has no MATCH'**
+  /// **'Keeps China & private networks direct and routes unmatched traffic via the Fallback group (defaults to dedicated node)'**
   String get claudeGuardFallbackPolicyDesc;
 
   /// No description provided for @claudeGuardModeLocked.

@@ -1172,7 +1172,7 @@
   "claudeGuardWebRtcPolicy": "WebRTC / STUN 보호",
   "claudeGuardWebRtcPolicyDesc": "해외 STUN/TURN은 전용 노드로 라우팅(차단 시 드롭), Claude QUIC 차단, 중국 본토 통화는 직접 연결 유지",
   "claudeGuardFallbackPolicy": "폴백 규칙",
-  "claudeGuardFallbackPolicyDesc": "프로필에 MATCH가 없으면 중국 직접 연결과 전용 노드 MATCH를 자동 추가",
+  "claudeGuardFallbackPolicyDesc": "중국 본토 및 사설망은 직접 연결을 유지하고, 미일치 트래픽은 폴백 그룹을 통해 전용 노드를 기본 사용",
   "claudeGuardModeLocked": "규칙 모드로 고정됨",
   "claudeGuardTunEnforced": "TUN 필수",
   "claudeGuardTunAuthorize": "TUN 승인",

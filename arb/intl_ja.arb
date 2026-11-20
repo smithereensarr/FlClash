@@ -1172,7 +1172,7 @@
   "claudeGuardWebRtcPolicy": "WebRTC / STUN 保護",
   "claudeGuardWebRtcPolicyDesc": "海外の STUN/TURN を専用ノード経由（遮断時はブロック）、Claude QUIC を遮断、中国本土通話は直接接続",
   "claudeGuardFallbackPolicy": "フォールバックルール",
-  "claudeGuardFallbackPolicyDesc": "プロファイルに MATCH がない場合、中国直結と専用ノードの MATCH を補完",
+  "claudeGuardFallbackPolicyDesc": "中国本土とプライベート網を直結に保ち、未一致トラフィックはフォールバックグループ経由で専用ノードを既定使用",
   "claudeGuardModeLocked": "ルールモードに固定",
   "claudeGuardTunEnforced": "TUN 必須",
   "claudeGuardTunAuthorize": "TUN を許可",

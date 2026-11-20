@@ -6,6 +6,7 @@ const claudeGuardNodeName = 'Claude Guard';
 const claudeGuardRelayName = 'Claude Guard Relay';
 const claudeGuardGoogleGroupName = '🌐 谷歌服务';
 const claudeGuardAppleGroupName = '🍎 苹果服务';
+const claudeGuardFallbackGroupName = '🐟 兜底分流';
 const claudeGuardOverlayProxiesKey = 'x-claude-guard-proxies';
 const claudeGuardOverlayGroupMemberKey = 'x-claude-guard-group-member';
 const claudeGuardOverlayServiceGroupsKey = 'x-claude-guard-service-groups';

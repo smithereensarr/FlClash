@@ -327,30 +327,43 @@ void main() {
         );
         expect(rules, contains('GEOSITE,cn,DIRECT'));
         expect(rules, contains('GEOIP,CN,DIRECT,no-resolve'));
-        expect(rules.last, 'MATCH,$claudeGuardNodeName');
+        expect(rules.last, 'MATCH,$claudeGuardFallbackGroupName');
       },
     );
 
     test(
-      'appends no-resolve to IP rules missing it without touching logic or src rules',
+      'normalizes IP rules and ipcidr RULE-SETs structurally without touching logic or src rules',
       () {
         expect(
-          ensureNoResolveOnIpRules(const [
-            'IP-CIDR,1.2.3.0/24,Proxy',
-            'IP-CIDR6,2001:db8::/32,Proxy',
-            'GEOIP,CN,DIRECT',
-            'IP-ASN,13335,Proxy',
-            'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
-            'GEOIP,CN,DIRECT,src',
-            'AND,((NETWORK,UDP),(NOT,((GEOIP,CN)))),Claude Guard',
-            'DOMAIN-SUFFIX,example.com,Proxy',
-            'MATCH,Proxy',
-          ]),
+          ensureNoResolveOnIpRules(
+            const [
+              'IP-CIDR,1.2.3.0/24,Proxy',
+              'IP-CIDR6,2001:db8::/32,Proxy',
+              'IP-SUFFIX,1.2.3.4/24,Proxy',
+              'GEOIP,CN,DIRECT',
+              'GEOIP, cn , DIRECT , resolve ',
+              'GEOIP,CN,DIRECT,',
+              'IP-ASN,13335,Proxy',
+              'RULE-SET,cn_ip,DIRECT',
+              'RULE-SET,cn_domain,DIRECT',
+              'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+              'GEOIP,CN,DIRECT,src',
+              'AND,((NETWORK,UDP),(NOT,((GEOIP,CN)))),Claude Guard',
+              'DOMAIN-SUFFIX,example.com,Proxy',
+              'MATCH,Proxy',
+            ],
+            ipCidrRuleSets: const {'cn_ip'},
+          ),
           const [
             'IP-CIDR,1.2.3.0/24,Proxy,no-resolve',
             'IP-CIDR6,2001:db8::/32,Proxy,no-resolve',
+            'IP-SUFFIX,1.2.3.4/24,Proxy,no-resolve',
+            'GEOIP,CN,DIRECT,no-resolve',
+            'GEOIP,cn,DIRECT,no-resolve',
             'GEOIP,CN,DIRECT,no-resolve',
             'IP-ASN,13335,Proxy,no-resolve',
+            'RULE-SET,cn_ip,DIRECT,no-resolve',
+            'RULE-SET,cn_domain,DIRECT',
             'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
             'GEOIP,CN,DIRECT,src',
             'AND,((NETWORK,UDP),(NOT,((GEOIP,CN)))),Claude Guard',
@@ -362,14 +375,29 @@ void main() {
     );
 
     test(
-      'fails closed on Claude rules and DNS when inactive and preserves user MATCH',
+      'inserts missing CN domain and private rules before GEOIP,CN and takes over MATCH',
       () {
         final runtime = resolveClaudeGuardRuntime(
-          const ClaudeGuardConfig(),
+          const ClaudeGuardConfig(
+            nodeLink: 'vless://id@us.example.com:443',
+            parsedProxy: sampleVlessProxy,
+          ),
           effectiveTunEnabled: true,
         );
         final rawConfig = <String, dynamic>{
-          'rules': ['DOMAIN-SUFFIX,example.com,UserProxy', 'MATCH,UserProxy'],
+          'proxy-groups': [
+            {
+              'name': 'Ghelper',
+              'type': 'select',
+              'proxies': ['US-01'],
+            },
+          ],
+          'rules': [
+            'DOMAIN-SUFFIX,ip138.com,DIRECT',
+            'DOMAIN-SUFFIX,openai.com,Ghelper',
+            'GEOIP,CN,DIRECT',
+            'MATCH, Ghelper',
+          ],
         };
 
         applyClaudeGuardToConfig(
@@ -378,7 +406,137 @@ void main() {
           hasProfileBase: false,
         );
 
-        final dns = rawConfig['dns'] as Map<String, dynamic>;
+        final rules = rawConfig['rules'] as List<String>;
+        final tailStart = rules.indexOf('DOMAIN-SUFFIX,ip138.com,DIRECT');
+        expect(rules.sublist(tailStart), const [
+          'DOMAIN-SUFFIX,ip138.com,DIRECT',
+          'DOMAIN-SUFFIX,openai.com,Ghelper',
+          'GEOSITE,private,DIRECT',
+          'GEOIP,LAN,DIRECT,no-resolve',
+          'GEOSITE,cn,DIRECT',
+          'GEOIP,CN,DIRECT,no-resolve',
+          'MATCH,$claudeGuardFallbackGroupName',
+        ]);
+      },
+    );
+
+    test(
+      'resolves multi-hop direct-first group for GEOSITE,cn and normalizes ipcidr RULE-SET',
+      () {
+        final runtime = resolveClaudeGuardRuntime(
+          const ClaudeGuardConfig(
+            nodeLink: 'vless://id@us.example.com:443',
+            parsedProxy: sampleVlessProxy,
+          ),
+          effectiveTunEnabled: true,
+        );
+        final rawConfig = <String, dynamic>{
+          'rule-providers': {
+            'cncidr': {'type': 'file', 'behavior': 'ipcidr'},
+            'MyCustomDirect': {'type': 'file', 'behavior': 'domain'},
+          },
+          'proxy-groups': [
+            {
+              'name': 'Proxy',
+              'type': 'select',
+              'proxies': ['US-01'],
+            },
+            {
+              'name': 'DirectBase',
+              'type': 'select',
+              'proxies': ['DIRECT', 'Proxy'],
+            },
+            {
+              'name': 'Domestic',
+              'type': 'select',
+              'proxies': ['DirectBase', 'Proxy'],
+            },
+          ],
+          'rules': [
+            'RULE-SET,MyCustomDirect,Domestic',
+            'RULE-SET,cncidr,Domestic',
+            'GEOIP,CN,Domestic,src',
+            'GEOIP,CN,Domestic,resolve',
+            'MATCH,Proxy',
+          ],
+        };
+
+        applyClaudeGuardToConfig(
+          rawConfig,
+          runtime: runtime,
+          hasProfileBase: false,
+        );
+
+        final rules = rawConfig['rules'] as List<String>;
+        final tailStart = rules.indexOf('RULE-SET,MyCustomDirect,Domestic');
+        expect(rules.sublist(tailStart), const [
+          'RULE-SET,MyCustomDirect,Domestic',
+          'RULE-SET,cncidr,Domestic,no-resolve',
+          'GEOIP,CN,Domestic,src',
+          'GEOSITE,private,DIRECT',
+          'GEOIP,LAN,DIRECT,no-resolve',
+          'GEOSITE,cn,Domestic',
+          'GEOIP,CN,Domestic,no-resolve',
+          'MATCH,$claudeGuardFallbackGroupName',
+        ]);
+      },
+    );
+
+    test('avoids duplicating CN rules when GEOIP,CN exists without MATCH', () {
+      final runtime = resolveClaudeGuardRuntime(
+        const ClaudeGuardConfig(
+          nodeLink: 'vless://id@us.example.com:443',
+          parsedProxy: sampleVlessProxy,
+        ),
+        effectiveTunEnabled: true,
+      );
+      final rawConfig = <String, dynamic>{
+        'rules': ['DOMAIN-SUFFIX,example.com,Proxy', 'GEOIP,CN,DIRECT'],
+      };
+
+      applyClaudeGuardToConfig(
+        rawConfig,
+        runtime: runtime,
+        hasProfileBase: false,
+      );
+
+      final rules = rawConfig['rules'] as List<String>;
+      final tailStart = rules.indexOf('DOMAIN-SUFFIX,example.com,Proxy');
+      expect(rules.sublist(tailStart), const [
+        'DOMAIN-SUFFIX,example.com,Proxy',
+        'GEOSITE,private,DIRECT',
+        'GEOIP,LAN,DIRECT,no-resolve',
+        'GEOSITE,cn,DIRECT',
+        'GEOIP,CN,DIRECT,no-resolve',
+        'MATCH,$claudeGuardFallbackGroupName',
+      ]);
+    });
+
+    test(
+      'fails closed on Claude rules and DNS when inactive and routes fallback group cleanly',
+      () {
+        final runtime = resolveClaudeGuardRuntime(
+          const ClaudeGuardConfig(),
+          effectiveTunEnabled: true,
+        );
+        final withProfile = <String, dynamic>{
+          'proxy-groups': [
+            {
+              'name': 'UserProxy',
+              'type': 'select',
+              'proxies': ['NodeA'],
+            },
+          ],
+          'rules': ['DOMAIN-SUFFIX,example.com,UserProxy', 'MATCH,UserProxy'],
+        };
+
+        applyClaudeGuardToConfig(
+          withProfile,
+          runtime: runtime,
+          hasProfileBase: false,
+        );
+
+        final dns = withProfile['dns'] as Map<String, dynamic>;
         final policy = dns['nameserver-policy'] as Map<String, dynamic>;
         expect(policy['+.claude.ai'], 'rcode://refused');
         expect(policy['+.anthropic.com'], 'rcode://refused');
@@ -388,10 +546,34 @@ void main() {
           contains('https://dns.alidns.com/dns-query#DIRECT'),
         );
 
-        final rules = rawConfig['rules'] as List<String>;
+        final rules = withProfile['rules'] as List<String>;
         expect(rules, contains('DOMAIN-SUFFIX,claude.ai,REJECT-DROP'));
         expect(rules, contains('DOMAIN,stun.voip.blackberry.com,REJECT-DROP'));
-        expect(rules.where((r) => r.startsWith('MATCH,')), ['MATCH,UserProxy']);
+        expect(rules.where((r) => r.startsWith('MATCH,')), [
+          'MATCH,$claudeGuardFallbackGroupName',
+        ]);
+        final groups = {
+          for (final g in withProfile['proxy-groups'] as List)
+            (g as Map)['name'] as String: g,
+        };
+        expect(groups[claudeGuardFallbackGroupName]!['proxies'], [
+          'UserProxy',
+          'DIRECT',
+        ]);
+
+        final emptyConfig = <String, dynamic>{'rules': <String>[]};
+        applyClaudeGuardToConfig(
+          emptyConfig,
+          runtime: runtime,
+          hasProfileBase: false,
+        );
+        final emptyGroups = {
+          for (final g in emptyConfig['proxy-groups'] as List)
+            (g as Map)['name'] as String: g,
+        };
+        expect(emptyGroups[claudeGuardFallbackGroupName]!['proxies'], [
+          'REJECT-DROP',
+        ]);
       },
     );
 
@@ -413,26 +595,34 @@ void main() {
 
       expect(rawConfig[claudeGuardOverlayProxiesKey], hasLength(1));
       expect(rawConfig[claudeGuardOverlayGroupMemberKey], claudeGuardNodeName);
-      expect(rawConfig[claudeGuardOverlayServiceGroupsKey], hasLength(2));
+      expect(rawConfig[claudeGuardOverlayServiceGroupsKey], hasLength(3));
       expect(rawConfig[claudeGuardOverlayCnRulesKey], claudeGuardCnDirectRules);
       expect(rawConfig[claudeGuardOverlayFallbackRulesKey], [
-        'MATCH,$claudeGuardNodeName',
+        'MATCH,$claudeGuardFallbackGroupName',
       ]);
     });
 
     test(
-      'injects Claude Guard into eligible select groups only and avoids dialer cycles',
+      'injects eligible select groups, prevents multi-hop dialer cycles, and isolates include-all',
       () {
         final runtime = resolveClaudeGuardRuntime(
           const ClaudeGuardConfig(
             nodeLink: 'vless://id@us.example.com:443',
             parsedProxy: sampleVlessProxy,
-            dialerProxy: 'DialerSelect',
+            dialerProxy: 'DialerTop',
           ),
           effectiveTunEnabled: true,
-          availableOutbounds: const {'DialerSelect'},
+          availableOutbounds: const {'DialerTop'},
         );
         final rawConfig = <String, dynamic>{
+          'proxies': [
+            {
+              'name': 'NodeA',
+              'type': 'socks5',
+              'server': '1.1.1.1',
+              'port': 1080,
+            },
+          ],
           'proxy-groups': [
             {
               'name': 'MainSelect',
@@ -445,13 +635,23 @@ void main() {
               'proxies': ['MainSelect', 'NodeA'],
             },
             {
-              'name': 'DialerSelect',
+              'name': 'DialerTop',
               'type': 'select',
-              'proxies': ['Auto', 'NodeA'],
+              'proxies': ['DialerSub', 'NodeA'],
+            },
+            {
+              'name': 'DialerSub',
+              'type': 'select',
+              'proxies': ['NodeA'],
             },
             {
               'name': 'Auto',
               'type': 'url-test',
+              'proxies': ['NodeA'],
+            },
+            {
+              'name': 'Failover',
+              'type': 'fallback',
               'proxies': ['NodeA'],
             },
             {
@@ -465,10 +665,17 @@ void main() {
               'proxies': ['DIRECT', 'MainSelect'],
             },
             {
-              'name': 'HKFiltered',
+              'name': 'FilteredMain',
               'type': 'select',
-              'filter': 'HK',
-              'use': ['Pool'],
+              'include-all': true,
+              'filter': '(?!.*剩余流量|到期).*',
+              'exclude-filter': '官网`',
+            },
+            {
+              'name': 'AutoAll',
+              'type': 'url-test',
+              'include-all': true,
+              'exclude-filter': '到期|流量',
             },
             {
               'name': 'AllManual',
@@ -486,6 +693,10 @@ void main() {
           hasProfileBase: false,
         );
 
+        final proxies = rawConfig['proxies'] as List;
+        expect((proxies.first as Map)['name'], 'NodeA');
+        expect((proxies.last as Map)['name'], claudeGuardNodeName);
+
         final groups = {
           for (final g in rawConfig['proxy-groups'] as List)
             (g as Map)['name'] as String: g,
@@ -500,11 +711,20 @@ void main() {
           claudeGuardNodeName,
           'NodeA',
         ]);
-        expect(groups['DialerSelect']!['proxies'], ['Auto', 'NodeA']);
+        expect(groups['DialerTop']!['proxies'], ['DialerSub', 'NodeA']);
+        expect(groups['DialerSub']!['proxies'], ['NodeA']);
         expect(groups['Auto']!['proxies'], ['NodeA']);
+        expect(groups['Failover']!['proxies'], ['NodeA']);
         expect(groups['AdBlock']!['proxies'], ['REJECT', 'DIRECT']);
         expect(groups['Domestic']!['proxies'], ['DIRECT', 'MainSelect']);
-        expect(groups['HKFiltered']!.containsKey('proxies'), isFalse);
+        expect(
+          groups['FilteredMain']!['exclude-filter'],
+          r'官网`^(?:Claude Guard|Claude Guard Relay)$',
+        );
+        expect(
+          groups['AutoAll']!['exclude-filter'],
+          r'到期|流量`^(?:Claude Guard|Claude Guard Relay)$',
+        );
         expect(groups['AllManual']!['proxies'], ['Auto']);
       },
     );
@@ -537,12 +757,16 @@ void main() {
       expect(groups.first['proxies'], ['NodeA']);
       expect(
         groups.map((g) => g['name']),
-        containsAll([claudeGuardGoogleGroupName, claudeGuardAppleGroupName]),
+        containsAll([
+          claudeGuardGoogleGroupName,
+          claudeGuardAppleGroupName,
+          claudeGuardFallbackGroupName,
+        ]),
       );
     });
 
     test(
-      'appends Google and Apple service groups with expected order and rules',
+      'appends Google, Apple, and guard-first Fallback groups with expected order and rules',
       () {
         final runtime = resolveClaudeGuardRuntime(
           const ClaudeGuardConfig(
@@ -578,7 +802,7 @@ void main() {
               'proxies': ['US-01', 'JP-01'],
             },
             {
-              'name': 'AI',
+              'name': 'LegacyMatch',
               'type': 'select',
               'proxies': ['MainSelect', 'US-01'],
             },
@@ -593,7 +817,7 @@ void main() {
               'proxies': ['US-01'],
             },
           ],
-          'rules': ['MATCH,MainSelect'],
+          'rules': ['MATCH,LegacyMatch'],
         };
 
         applyClaudeGuardToConfig(
@@ -624,6 +848,16 @@ void main() {
           'US-01',
           'JP-01',
         ]);
+        expect(groups[claudeGuardFallbackGroupName]!['proxies'], [
+          claudeGuardNodeName,
+          'LegacyMatch',
+          'MainSelect',
+          'Auto',
+          'US-Auto',
+          'DIRECT',
+          'US-01',
+          'JP-01',
+        ]);
 
         final rules = rawConfig['rules'] as List<String>;
         final stunIdx = rules.indexOf(
@@ -641,12 +875,14 @@ void main() {
         final appleIdx = rules.indexOf(
           'GEOSITE,apple,$claudeGuardAppleGroupName',
         );
-        final matchIdx = rules.indexOf('MATCH,MainSelect');
+        final cnIdx = rules.indexOf('GEOSITE,cn,DIRECT');
+        final matchIdx = rules.indexOf('MATCH,$claudeGuardFallbackGroupName');
         expect(stunIdx, lessThan(claudeIdx));
         expect(claudeIdx, lessThan(ytIdx));
         expect(ytIdx, lessThan(googleIdx));
         expect(googleIdx, lessThan(appleIdx));
-        expect(appleIdx, lessThan(matchIdx));
+        expect(appleIdx, lessThan(cnIdx));
+        expect(cnIdx, lessThan(matchIdx));
       },
     );
 

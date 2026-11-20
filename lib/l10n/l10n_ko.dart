@@ -3973,7 +3973,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get claudeGuardFallbackPolicyDesc =>
-      '프로필에 MATCH가 없으면 중국 직접 연결과 전용 노드 MATCH를 자동 추가';
+      '중국 본토 및 사설망은 직접 연결을 유지하고, 미일치 트래픽은 폴백 그룹을 통해 전용 노드를 기본 사용';
 
   @override
   String get claudeGuardModeLocked => '규칙 모드로 고정됨';

@@ -1995,7 +1995,12 @@ void main() {
       expect((config['proxy-groups'] as YamlList).first['name'], 'g');
       expect(
         [for (final group in config['proxy-groups'] as YamlList) group['name']],
-        ['g', claudeGuardGoogleGroupName, claudeGuardAppleGroupName],
+        [
+          'g',
+          claudeGuardGoogleGroupName,
+          claudeGuardAppleGroupName,
+          claudeGuardFallbackGroupName,
+        ],
       );
       const blockedRuntime = ClaudeGuardRuntime(
         status: ClaudeGuardStatus.blockedNoNode,
@@ -2250,7 +2255,8 @@ void main() {
         'DOMAIN,added.com,REJECT',
         'DOMAIN,placeholder.com,FromScript',
         'DOMAIN,script.com,DIRECT',
-        'MATCH,FromScript',
+        ...claudeGuardCnDirectRules,
+        'MATCH,$claudeGuardFallbackGroupName',
       ]);
     });
 

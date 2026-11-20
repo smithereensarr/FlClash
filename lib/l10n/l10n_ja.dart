@@ -3898,7 +3898,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get claudeGuardFallbackPolicyDesc =>
-      'プロファイルに MATCH がない場合、中国直結と専用ノードの MATCH を補完';
+      '中国本土とプライベート網を直結に保ち、未一致トラフィックはフォールバックグループ経由で専用ノードを既定使用';
 
   @override
   String get claudeGuardModeLocked => 'ルールモードに固定';

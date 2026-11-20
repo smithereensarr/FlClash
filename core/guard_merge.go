@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	RC "github.com/metacubex/mihomo/rules/common"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -14,6 +15,15 @@ const (
 	guardOverlayCnRulesKey       = "x-claude-guard-cn-rules"
 	guardOverlayFallbackRulesKey = "x-claude-guard-fallback-rules"
 	guardRelayProxyName          = "Claude Guard Relay"
+	guardExcludeBothPattern      = `^(?:Claude Guard|Claude Guard Relay)$`
+	guardExcludeRelayPattern     = `^Claude Guard Relay$`
+	maxGroupResolutionDepth      = 8
+)
+
+const (
+	serviceGroupModeProxyFirst  = "proxy-first"
+	serviceGroupModeDirectFirst = "direct-first"
+	serviceGroupModeGuardFirst  = "guard-first"
 )
 
 func applyGuardOverlay(root, profile *yaml.Node) error {
@@ -26,44 +36,45 @@ func applyGuardOverlay(root, profile *yaml.Node) error {
 	if err := mergeGuardProxies(root, guardProxies); err != nil {
 		return err
 	}
-	if err := injectGuardIntoProxyGroups(root, groupMember, guardProxies); err != nil {
-		return err
-	}
-	if err := appendGuardServiceGroups(root, serviceGroups, groupMember); err != nil {
-		return err
-	}
-	if err := normalizeIpRulesNoResolve(root); err != nil {
-		return err
-	}
+
+	memberName := resolvedScalarTrimmed(groupMember)
+	dialerProxy := guardDialerProxyName(guardProxies, memberName)
+	groupsNode := mappingValue(root, "proxy-groups")
+	dialerBlocked := dialerBlockedGroupNames(groupsNode, dialerProxy)
+	directGroups := directFirstSelectGroupNames(groupsNode)
 
 	profileRules := resolveAlias(mappingValue(profile, "rules"))
-	if sequenceHasMatchRule(profileRules) {
-		return nil
-	}
+	originalMatchTarget := firstMatchTarget(profileRules)
 
-	tail := make([]*yaml.Node, 0, 8)
-	if !sequenceHasCnDirectRule(profileRules) {
-		if items, err := sequenceItems(cnRules); err != nil {
-			return err
-		} else {
-			tail = append(tail, items...)
-		}
-	}
-	if items, err := sequenceItems(fallbackRules); err != nil {
+	if err := injectGuardIntoProxyGroups(root, memberName, guardProxies, dialerBlocked); err != nil {
 		return err
-	} else {
-		tail = append(tail, items...)
 	}
-	if len(tail) == 0 {
-		return nil
+	if err := appendGuardServiceGroups(root, serviceGroups, memberName, originalMatchTarget, dialerBlocked); err != nil {
+		return err
 	}
 
-	merged, err := appendRuleNodes(mappingValue(root, "rules"), tail)
+	ipCidrRuleSets := ipCidrRuleProviderNames(mappingValue(root, "rule-providers"))
+	if err := normalizeIpRulesNoResolve(root, ipCidrRuleSets); err != nil {
+		return err
+	}
+
+	cnItems, err := sequenceItems(cnRules)
 	if err != nil {
 		return err
 	}
-	setMappingValue(root, "rules", merged)
-	return nil
+	fallbackItems, err := sequenceItems(fallbackRules)
+	if err != nil {
+		return err
+	}
+	return applyGuardRules(root, profileRules, cnItems, fallbackItems, directGroups)
+}
+
+func resolvedScalarTrimmed(node *yaml.Node) string {
+	node = resolveAlias(node)
+	if node == nil || node.Kind != yaml.ScalarNode {
+		return ""
+	}
+	return strings.TrimSpace(node.Value)
 }
 
 func popMappingValue(mapping *yaml.Node, key string) *yaml.Node {
@@ -104,13 +115,13 @@ func mergeGuardProxies(root, guardProxies *yaml.Node) error {
 	if err != nil {
 		return err
 	}
-	content := make([]*yaml.Node, 0, len(injected)+len(existing))
-	content = append(content, injected...)
+	content := make([]*yaml.Node, 0, len(existing)+len(injected))
 	for _, item := range existing {
 		if _, replaced := injectedNames[proxyNodeName(item)]; !replaced {
 			content = append(content, item)
 		}
 	}
+	content = append(content, injected...)
 	setMappingValue(root, "proxies", &yaml.Node{
 		Kind:    yaml.SequenceNode,
 		Tag:     "!!seq",
@@ -131,51 +142,23 @@ func proxyNodeName(node *yaml.Node) string {
 	return nameNode.Value
 }
 
-func injectGuardIntoProxyGroups(root, groupMember, guardProxies *yaml.Node) error {
-	memberNode := resolveAlias(groupMember)
-	if memberNode == nil || memberNode.Kind != yaml.ScalarNode {
-		return nil
+func hasInjectedProxyNamed(guardProxies *yaml.Node, target string) bool {
+	items, err := sequenceItems(guardProxies)
+	if err != nil {
+		return false
 	}
-	memberName := strings.TrimSpace(memberNode.Value)
-	if memberName == "" {
-		return nil
-	}
-	groupsNode := resolveAlias(mappingValue(root, "proxy-groups"))
-	if groupsNode == nil || isNull(groupsNode) {
-		return nil
-	}
-	if groupsNode.Kind != yaml.SequenceNode {
-		return fmt.Errorf("line %d: proxy-groups must be a list", groupsNode.Line)
-	}
-	dialerProxy := guardDialerProxyName(guardProxies, memberName)
-
-	updatedGroups := make([]*yaml.Node, len(groupsNode.Content))
-	for i, rawGroup := range groupsNode.Content {
-		resolved := resolveAlias(rawGroup)
-		if resolved == nil || resolved.Kind != yaml.MappingNode {
-			updatedGroups[i] = rawGroup
-			continue
+	for _, item := range items {
+		if proxyNodeName(item) == target {
+			return true
 		}
-		if !shouldInjectGuardIntoGroup(resolved, memberName, dialerProxy) {
-			updatedGroups[i] = rawGroup
-			continue
-		}
-		targetGroup := resolved
-		if rawGroup.Kind == yaml.AliasNode || resolved.Anchor != "" {
-			targetGroup = cloneMappingShallow(resolved)
-		}
-		setMappingValue(targetGroup, "proxies", insertGuardMember(groupFieldValue(resolved, "proxies"), memberName))
-		updatedGroups[i] = targetGroup
 	}
-	setMappingValue(root, "proxy-groups", &yaml.Node{
-		Kind:    yaml.SequenceNode,
-		Tag:     "!!seq",
-		Content: updatedGroups,
-	})
-	return nil
+	return false
 }
 
 func guardDialerProxyName(guardProxies *yaml.Node, memberName string) string {
+	if memberName == "" {
+		return ""
+	}
 	items, err := sequenceItems(guardProxies)
 	if err != nil {
 		return ""
@@ -193,7 +176,152 @@ func guardDialerProxyName(guardProxies *yaml.Node, memberName string) string {
 	return ""
 }
 
-func shouldInjectGuardIntoGroup(group *yaml.Node, memberName, dialerProxy string) bool {
+func dialerBlockedGroupNames(groupsNode *yaml.Node, dialerProxy string) map[string]struct{} {
+	start := strings.TrimSpace(dialerProxy)
+	if start == "" {
+		return nil
+	}
+	membersByGroup := map[string][]string{}
+	groups, err := sequenceItems(groupsNode)
+	if err == nil {
+		for _, rawGroup := range groups {
+			group := resolveAlias(rawGroup)
+			if group == nil || group.Kind != yaml.MappingNode {
+				continue
+			}
+			name := strings.TrimSpace(groupScalarField(group, "name"))
+			if name == "" {
+				continue
+			}
+			membersByGroup[name] = sequenceScalarStrings(groupFieldValue(group, "proxies"))
+		}
+	}
+	blocked := map[string]struct{}{start: {}}
+	queue := []string{start}
+	for len(queue) > 0 {
+		current := queue[len(queue)-1]
+		queue = queue[:len(queue)-1]
+		for _, rawMember := range membersByGroup[current] {
+			member := strings.TrimSpace(rawMember)
+			if _, isGroup := membersByGroup[member]; !isGroup {
+				continue
+			}
+			if _, seen := blocked[member]; !seen {
+				blocked[member] = struct{}{}
+				queue = append(queue, member)
+			}
+		}
+	}
+	return blocked
+}
+
+func appendExcludeFilter(existing, pattern string) string {
+	raw := strings.TrimSpace(existing)
+	if raw == "" {
+		return pattern
+	}
+	segments := make([]string, 0, 4)
+	for _, part := range strings.Split(raw, "`") {
+		if part != "" {
+			segments = append(segments, part)
+		}
+	}
+	if containsExactString(segments, pattern) {
+		return strings.Join(segments, "`")
+	}
+	segments = append(segments, pattern)
+	return strings.Join(segments, "`")
+}
+
+func injectGuardIntoProxyGroups(
+	root *yaml.Node,
+	memberName string,
+	guardProxies *yaml.Node,
+	dialerBlocked map[string]struct{},
+) error {
+	injectedItems, err := sequenceItems(guardProxies)
+	if err != nil {
+		return err
+	}
+	hasInjected := len(injectedItems) > 0
+	if memberName == "" && !hasInjected {
+		return nil
+	}
+	groupsNode := resolveAlias(mappingValue(root, "proxy-groups"))
+	if groupsNode == nil || isNull(groupsNode) {
+		return nil
+	}
+	if groupsNode.Kind != yaml.SequenceNode {
+		return fmt.Errorf("line %d: proxy-groups must be a list", groupsNode.Line)
+	}
+	hasRelay := hasInjectedProxyNamed(guardProxies, guardRelayProxyName)
+
+	updatedGroups := make([]*yaml.Node, len(groupsNode.Content))
+	for i, rawGroup := range groupsNode.Content {
+		resolved := resolveAlias(rawGroup)
+		if resolved == nil || resolved.Kind != yaml.MappingNode {
+			updatedGroups[i] = rawGroup
+			continue
+		}
+		includeAll := isTruthyScalar(groupFieldValue(resolved, "include-all")) ||
+			isTruthyScalar(groupFieldValue(resolved, "include-all-proxies"))
+		eligibleSelect := isEligibleUnfilteredSelect(resolved, memberName, dialerBlocked)
+
+		if includeAll {
+			var pattern string
+			if hasInjected && !eligibleSelect {
+				pattern = guardExcludeBothPattern
+			} else if hasRelay {
+				pattern = guardExcludeRelayPattern
+			}
+			if pattern == "" {
+				updatedGroups[i] = rawGroup
+				continue
+			}
+			targetGroup := mutableGroupMapping(rawGroup, resolved)
+			nextFilter := appendExcludeFilter(groupScalarField(resolved, "exclude-filter"), pattern)
+			setMappingValue(targetGroup, "exclude-filter", &yaml.Node{
+				Kind:  yaml.ScalarNode,
+				Tag:   "!!str",
+				Value: nextFilter,
+			})
+			updatedGroups[i] = targetGroup
+			continue
+		}
+
+		if memberName == "" || !eligibleSelect {
+			updatedGroups[i] = rawGroup
+			continue
+		}
+		proxies := sequenceScalarStrings(groupFieldValue(resolved, "proxies"))
+		if containsTrimmedString(proxies, memberName) {
+			updatedGroups[i] = rawGroup
+			continue
+		}
+		targetGroup := mutableGroupMapping(rawGroup, resolved)
+		setMappingValue(targetGroup, "proxies", insertGuardMember(groupFieldValue(resolved, "proxies"), memberName))
+		updatedGroups[i] = targetGroup
+	}
+	setMappingValue(root, "proxy-groups", &yaml.Node{
+		Kind:    yaml.SequenceNode,
+		Tag:     "!!seq",
+		Content: updatedGroups,
+	})
+	return nil
+}
+
+func mutableGroupMapping(rawGroup, resolved *yaml.Node) *yaml.Node {
+	if rawGroup.Kind == yaml.AliasNode || resolved.Anchor != "" {
+		return cloneMappingShallow(resolved)
+	}
+	return resolved
+}
+
+func isEligibleUnfilteredSelect(
+	group *yaml.Node,
+	memberName string,
+	dialerBlocked map[string]struct{},
+) bool {
 	if !strings.EqualFold(strings.TrimSpace(groupScalarField(group, "type")), "select") {
 		return false
 	}
@@ -203,23 +331,21 @@ func shouldInjectGuardIntoGroup(group *yaml.Node, memberName, dialerProxy string
 	if strings.TrimSpace(groupScalarField(group, "filter")) != "" {
 		return false
 	}
-	if isTruthyScalar(groupFieldValue(group, "include-all")) ||
-		isTruthyScalar(groupFieldValue(group, "include-all-proxies")) {
+	name := strings.TrimSpace(groupScalarField(group, "name"))
+	if name == memberName {
 		return false
 	}
-	name := strings.TrimSpace(groupScalarField(group, "name"))
-	if name == memberName || (dialerProxy != "" && name == dialerProxy) {
+	if _, blocked := dialerBlocked[name]; blocked {
 		return false
 	}
 
 	hasUse := sequenceHasItems(groupFieldValue(group, "use")) ||
-		isTruthyScalar(groupFieldValue(group, "include-all-providers"))
+		isTruthyScalar(groupFieldValue(group, "include-all-providers")) ||
+		isTruthyScalar(groupFieldValue(group, "include-all")) ||
+		isTruthyScalar(groupFieldValue(group, "include-all-proxies"))
 	proxies := sequenceScalarStrings(groupFieldValue(group, "proxies"))
 	if len(proxies) == 0 {
 		return hasUse
-	}
-	if containsExactString(proxies, memberName) {
-		return false
 	}
 	switch strings.ToUpper(strings.TrimSpace(proxies[0])) {
 	case "DIRECT", "REJECT", "REJECT-DROP", "PASS":
@@ -332,6 +458,15 @@ func containsExactString(values []string, target string) bool {
 	return false
 }
 
+func containsTrimmedString(values []string, target string) bool {
+	for _, value := range values {
+		if strings.TrimSpace(value) == target {
+			return true
+		}
+	}
+	return false
+}
+
 func allBuiltinNonProxyTargets(values []string) bool {
 	for _, value := range values {
 		switch strings.ToUpper(strings.TrimSpace(value)) {
@@ -344,11 +479,15 @@ func allBuiltinNonProxyTargets(values []string) bool {
 }
 
 type guardServiceGroupSpec struct {
-	name        string
-	directFirst bool
+	name string
+	mode string
 }
 
-func appendGuardServiceGroups(root, specsNode, groupMember *yaml.Node) error {
+func appendGuardServiceGroups(
+	root, specsNode *yaml.Node,
+	memberName, originalMatchTarget string,
+	dialerBlocked map[string]struct{},
+) error {
 	specItems, err := sequenceItems(specsNode)
 	if err != nil || len(specItems) == 0 {
 		return err
@@ -364,19 +503,19 @@ func appendGuardServiceGroups(root, specsNode, groupMember *yaml.Node) error {
 		if name == "" {
 			continue
 		}
-		specs = append(specs, guardServiceGroupSpec{
-			name:        name,
-			directFirst: isTruthyScalar(mappingValue(item, "direct-first")),
-		})
+		mode := strings.ToLower(strings.TrimSpace(scalarFieldValue(item, "mode")))
+		if mode == "" {
+			if isTruthyScalar(mappingValue(item, "direct-first")) {
+				mode = serviceGroupModeDirectFirst
+			} else {
+				mode = serviceGroupModeProxyFirst
+			}
+		}
+		specs = append(specs, guardServiceGroupSpec{name: name, mode: mode})
 		serviceNames[name] = struct{}{}
 	}
 	if len(specs) == 0 {
 		return nil
-	}
-
-	var memberName string
-	if resolved := resolveAlias(groupMember); resolved != nil && resolved.Kind == yaml.ScalarNode {
-		memberName = strings.TrimSpace(resolved.Value)
 	}
 
 	existingGroupNodes, err := sequenceItems(mappingValue(root, "proxy-groups"))
@@ -451,7 +590,25 @@ func appendGuardServiceGroups(root, specsNode, groupMember *yaml.Node) error {
 		if _, exists := existingNames[spec.name]; exists {
 			continue
 		}
-		proxies := buildServiceGroupProxies(spec, memberName, groupCandidates, proxyCandidates, len(providerNames) > 0)
+		guardOption := memberName
+		if _, blocked := dialerBlocked[spec.name]; blocked {
+			guardOption = ""
+		}
+		validMatch := resolveValidMatchTarget(
+			originalMatchTarget,
+			spec.name,
+			memberName,
+			existingNames,
+			seenProxy,
+		)
+		proxies := buildServiceGroupProxies(
+			spec,
+			guardOption,
+			validMatch,
+			groupCandidates,
+			proxyCandidates,
+			len(providerNames) > 0,
+		)
 		resultGroups = append(resultGroups, buildSelectGroupNode(spec.name, proxies, providerNames))
 	}
 
@@ -461,6 +618,28 @@ func appendGuardServiceGroups(root, specsNode, groupMember *yaml.Node) error {
 		Content: resultGroups,
 	})
 	return nil
+}
+
+func resolveValidMatchTarget(
+	originalMatchTarget, groupName, memberName string,
+	existingGroups, existingProxies map[string]struct{},
+) string {
+	trimmed := strings.TrimSpace(originalMatchTarget)
+	if trimmed == "" || trimmed == groupName || trimmed == memberName || trimmed == guardRelayProxyName {
+		return ""
+	}
+	upper := strings.ToUpper(trimmed)
+	switch upper {
+	case "DIRECT", "REJECT", "REJECT-DROP", "PASS":
+		return upper
+	}
+	if _, ok := existingGroups[trimmed]; ok {
+		return trimmed
+	}
+	if _, ok := existingProxies[trimmed]; ok {
+		return trimmed
+	}
+	return ""
 }
 
 func isPrimarySelectCandidate(group *yaml.Node) bool {
@@ -481,11 +660,11 @@ func isPrimarySelectCandidate(group *yaml.Node) bool {
 
 func buildServiceGroupProxies(
 	spec guardServiceGroupSpec,
-	memberName string,
+	memberName, validMatchTarget string,
 	groupCandidates, proxyCandidates []string,
 	hasProviders bool,
 ) []string {
-	out := make([]string, 0, len(groupCandidates)+len(proxyCandidates)+2)
+	out := make([]string, 0, len(groupCandidates)+len(proxyCandidates)+3)
 	seen := map[string]struct{}{}
 	add := func(value string) {
 		if value == "" {
@@ -498,7 +677,8 @@ func buildServiceGroupProxies(
 		out = append(out, value)
 	}
 
-	if spec.directFirst {
+	switch spec.mode {
+	case serviceGroupModeDirectFirst:
 		add("DIRECT")
 		add(memberName)
 		for _, name := range groupCandidates {
@@ -508,23 +688,51 @@ func buildServiceGroupProxies(
 			add(name)
 		}
 		return out
-	}
-
-	if len(groupCandidates) > 0 {
-		add(groupCandidates[0])
-	}
-	add(memberName)
-	for _, name := range groupCandidates[1:] {
-		add(name)
-	}
-	add("DIRECT")
-	for _, name := range proxyCandidates {
-		add(name)
-	}
-	if len(out) == 0 && !hasProviders {
+	case serviceGroupModeGuardFirst:
+		hasSubscriptionOutbounds := len(groupCandidates) > 0 || len(proxyCandidates) > 0 || hasProviders
+		if memberName != "" {
+			add(memberName)
+			add(validMatchTarget)
+			for _, name := range groupCandidates {
+				add(name)
+			}
+			add("DIRECT")
+			for _, name := range proxyCandidates {
+				add(name)
+			}
+			return out
+		}
+		add(validMatchTarget)
+		for _, name := range groupCandidates {
+			add(name)
+		}
+		if hasSubscriptionOutbounds {
+			add("DIRECT")
+		}
+		for _, name := range proxyCandidates {
+			add(name)
+		}
+		if len(out) == 0 && !hasProviders {
+			add("REJECT-DROP")
+		}
+		return out
+	default:
+		if len(groupCandidates) > 0 {
+			add(groupCandidates[0])
+		}
+		add(memberName)
+		for _, name := range groupCandidates[1:] {
+			add(name)
+		}
 		add("DIRECT")
+		for _, name := range proxyCandidates {
+			add(name)
+		}
+		if len(out) == 0 && !hasProviders {
+			add("DIRECT")
+		}
+		return out
 	}
-	return out
 }
 
 func buildSelectGroupNode(name string, proxies, providers []string) *yaml.Node {
@@ -572,7 +780,28 @@ func mappingKeys(mapping *yaml.Node) []string {
 	return keys
 }
 
-func normalizeIpRulesNoResolve(root *yaml.Node) error {
+func ipCidrRuleProviderNames(providersNode *yaml.Node) map[string]struct{} {
+	mapping := resolveAlias(providersNode)
+	if mapping == nil || mapping.Kind != yaml.MappingNode {
+		return nil
+	}
+	result := map[string]struct{}{}
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		keyNode := mapping.Content[i]
+		valNode := resolveAlias(mapping.Content[i+1])
+		if keyNode == nil || keyNode.Kind != yaml.ScalarNode || valNode == nil || valNode.Kind != yaml.MappingNode {
+			continue
+		}
+		if strings.EqualFold(strings.TrimSpace(groupScalarField(valNode, "behavior")), "ipcidr") {
+			if name := strings.TrimSpace(keyNode.Value); name != "" {
+				result[name] = struct{}{}
+			}
+		}
+	}
+	return result
+}
+
+func normalizeIpRulesNoResolve(root *yaml.Node, ipCidrRuleSets map[string]struct{}) error {
 	rulesNode := resolveAlias(mappingValue(root, "rules"))
 	if rulesNode == nil || isNull(rulesNode) {
 		return nil
@@ -588,7 +817,7 @@ func normalizeIpRulesNoResolve(root *yaml.Node) error {
 			content[i] = item
 			continue
 		}
-		updated := ensureNoResolveOnRule(resolved.Value)
+		updated := ensureNoResolveOnRule(resolved.Value, ipCidrRuleSets)
 		if updated == resolved.Value {
 			content[i] = item
 			continue
@@ -606,87 +835,293 @@ func normalizeIpRulesNoResolve(root *yaml.Node) error {
 	return nil
 }
 
-func ensureNoResolveOnRule(rule string) string {
-	trimmed := strings.TrimSpace(rule)
-	parts := strings.Split(trimmed, ",")
-	if len(parts) < 3 {
+func ensureNoResolveOnRule(rule string, ipCidrRuleSets map[string]struct{}) string {
+	tp, payload, target, params := RC.ParseRulePayload(rule, true)
+	if payload == "" || target == "" {
 		return rule
 	}
-	switch strings.ToUpper(strings.TrimSpace(parts[0])) {
-	case "IP-CIDR", "IP-CIDR6", "GEOIP", "IP-ASN":
-	default:
+	needsNoResolve := false
+	switch tp {
+	case "IP-CIDR", "IP-CIDR6", "GEOIP", "IP-ASN", "IP-SUFFIX":
+		needsNoResolve = true
+	case "RULE-SET":
+		_, needsNoResolve = ipCidrRuleSets[payload]
+	}
+	if !needsNoResolve {
 		return rule
 	}
-	for _, extra := range parts[3:] {
-		param := strings.TrimSpace(extra)
-		if strings.EqualFold(param, "no-resolve") || strings.EqualFold(param, "src") {
+
+	cleanedParams := make([]string, 0, len(params)+1)
+	seen := map[string]struct{}{}
+	hadNoise := false
+	hasNoResolveOrSrc := false
+	for _, rawParam := range params {
+		param := strings.TrimSpace(rawParam)
+		lower := strings.ToLower(param)
+		if lower == "" || lower == "resolve" {
+			hadNoise = true
+			continue
+		}
+		if lower == "no-resolve" || lower == "src" {
+			hasNoResolveOrSrc = true
+		}
+		if _, dup := seen[lower]; dup {
+			hadNoise = true
+			continue
+		}
+		seen[lower] = struct{}{}
+		cleanedParams = append(cleanedParams, param)
+	}
+	if hasNoResolveOrSrc {
+		if !hadNoise {
 			return rule
 		}
+		parts := append([]string{tp, payload, target}, cleanedParams...)
+		return strings.Join(parts, ",")
 	}
-	return trimmed + ",no-resolve"
+	parts := append([]string{tp, payload, target}, cleanedParams...)
+	parts = append(parts, "no-resolve")
+	return strings.Join(parts, ",")
 }
 
-func appendRuleNodes(existing *yaml.Node, tail []*yaml.Node) (*yaml.Node, error) {
-	existing = resolveAlias(existing)
-	if existing == nil || isNull(existing) {
-		return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: tail}, nil
+func directFirstSelectGroupNames(groupsNode *yaml.Node) map[string]struct{} {
+	groups, err := sequenceItems(groupsNode)
+	if err != nil || len(groups) == 0 {
+		return nil
 	}
-	if existing.Kind != yaml.SequenceNode {
-		return nil, fmt.Errorf("line %d: rules must be a list", existing.Line)
+	firstTargetBySelect := map[string]string{}
+	for _, rawGroup := range groups {
+		group := resolveAlias(rawGroup)
+		if group == nil || group.Kind != yaml.MappingNode {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(groupScalarField(group, "type")), "select") {
+			continue
+		}
+		name := strings.TrimSpace(groupScalarField(group, "name"))
+		if name == "" {
+			continue
+		}
+		proxies := sequenceScalarStrings(groupFieldValue(group, "proxies"))
+		if len(proxies) == 0 {
+			continue
+		}
+		if first := strings.TrimSpace(proxies[0]); first != "" {
+			firstTargetBySelect[name] = first
+		}
 	}
-	content := make([]*yaml.Node, 0, len(existing.Content)+len(tail))
-	content = append(content, existing.Content...)
-	content = append(content, tail...)
-	return &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq", Content: content}, nil
+	result := map[string]struct{}{}
+	for name := range firstTargetBySelect {
+		current := firstTargetBySelect[name]
+		visited := map[string]struct{}{name: {}}
+		for depth := 0; current != "" && depth < maxGroupResolutionDepth; depth++ {
+			if strings.EqualFold(current, "DIRECT") {
+				result[name] = struct{}{}
+				break
+			}
+			if _, seen := visited[current]; seen {
+				break
+			}
+			visited[current] = struct{}{}
+			current = firstTargetBySelect[current]
+		}
+	}
+	return result
 }
 
-func sequenceHasMatchRule(node *yaml.Node) bool {
-	if node == nil || node.Kind != yaml.SequenceNode {
-		return false
+func isDirectLikeTarget(target string, directGroups map[string]struct{}) bool {
+	trimmed := strings.TrimSpace(target)
+	if strings.EqualFold(trimmed, "DIRECT") {
+		return true
 	}
-	for _, item := range node.Content {
+	_, ok := directGroups[trimmed]
+	return ok
+}
+
+func firstMatchTarget(rulesNode *yaml.Node) string {
+	if rulesNode == nil || rulesNode.Kind != yaml.SequenceNode {
+		return ""
+	}
+	for _, item := range rulesNode.Content {
 		item = resolveAlias(item)
-		if item != nil && item.Kind == yaml.ScalarNode && isMatchRule(item.Value) {
+		if item == nil || item.Kind != yaml.ScalarNode {
+			continue
+		}
+		tp, _, target, _ := RC.ParseRulePayload(item.Value, true)
+		if tp == "MATCH" && target != "" {
+			return target
+		}
+	}
+	return ""
+}
+
+func paramsHasSrc(params []string) bool {
+	for _, param := range params {
+		if strings.EqualFold(strings.TrimSpace(param), "src") {
 			return true
 		}
 	}
 	return false
 }
 
-func sequenceHasCnDirectRule(node *yaml.Node) bool {
-	if node == nil || node.Kind != yaml.SequenceNode {
-		return false
-	}
-	for _, item := range node.Content {
-		item = resolveAlias(item)
-		if item != nil && item.Kind == yaml.ScalarNode && isCnDirectRule(item.Value) {
-			return true
-		}
-	}
-	return false
+type cnTemplateFlags struct {
+	private  bool
+	lan      bool
+	cnDomain bool
+	geoIpCn  bool
 }
 
-func isCnDirectRule(rule string) bool {
-	parts := strings.Split(rule, ",")
-	if len(parts) < 3 {
-		return false
+func parseCnTemplateFlags(cnItems []*yaml.Node) cnTemplateFlags {
+	var flags cnTemplateFlags
+	for _, item := range cnItems {
+		item = resolveAlias(item)
+		if item == nil || item.Kind != yaml.ScalarNode {
+			continue
+		}
+		tp, payload, _, _ := RC.ParseRulePayload(item.Value, true)
+		lower := strings.ToLower(payload)
+		switch {
+		case tp == "GEOSITE" && lower == "private":
+			flags.private = true
+		case tp == "GEOIP" && lower == "lan":
+			flags.lan = true
+		case tp == "GEOSITE" && lower == "cn":
+			flags.cnDomain = true
+		case tp == "GEOIP" && lower == "cn":
+			flags.geoIpCn = true
+		}
 	}
-	kind := strings.ToUpper(strings.TrimSpace(parts[0]))
-	payload := strings.ToLower(strings.TrimSpace(parts[1]))
-	target := strings.ToUpper(strings.TrimSpace(parts[2]))
-	if target != "DIRECT" {
-		return false
+	return flags
+}
+
+func applyGuardRules(
+	root, profileRules *yaml.Node,
+	cnItems, fallbackItems []*yaml.Node,
+	directGroups map[string]struct{},
+) error {
+	if len(cnItems) == 0 && len(fallbackItems) == 0 {
+		return nil
 	}
-	switch kind {
-	case "GEOSITE":
-		return payload == "cn" || payload == "geolocation-cn"
-	case "GEOIP":
-		return payload == "cn"
-	case "RULE-SET":
-		return strings.Contains(payload, "cn") ||
-			strings.Contains(payload, "china") ||
-			strings.Contains(payload, "direct")
-	default:
-		return false
+	mergedNode := resolveAlias(mappingValue(root, "rules"))
+	var mergedContent []*yaml.Node
+	if mergedNode != nil && !isNull(mergedNode) {
+		if mergedNode.Kind != yaml.SequenceNode {
+			return fmt.Errorf("line %d: rules must be a list", mergedNode.Line)
+		}
+		mergedContent = mergedNode.Content
 	}
+
+	profileLen := 0
+	if profileRules != nil && profileRules.Kind == yaml.SequenceNode {
+		profileLen = len(profileRules.Content)
+	}
+	offset := len(mergedContent) - profileLen
+	if offset < 0 {
+		offset = 0
+	}
+
+	pinnedPart := mergedContent[:offset]
+	profilePart := mergedContent[offset:]
+
+	keptProfile := make([]*yaml.Node, 0, len(profilePart))
+	for _, item := range profilePart {
+		if len(fallbackItems) > 0 {
+			resolved := resolveAlias(item)
+			if resolved != nil && resolved.Kind == yaml.ScalarNode {
+				tp, _, _, _ := RC.ParseRulePayload(resolved.Value, true)
+				if tp == "MATCH" {
+					continue
+				}
+			}
+		}
+		keptProfile = append(keptProfile, item)
+	}
+
+	flags := parseCnTemplateFlags(cnItems)
+	hasPrivate, hasLan, hasCnDomain := false, false, false
+	geoIpCnIdx := -1
+	geoIpCnTarget := ""
+
+	for i, item := range keptProfile {
+		resolved := resolveAlias(item)
+		if resolved == nil || resolved.Kind != yaml.ScalarNode {
+			continue
+		}
+		tp, payload, target, params := RC.ParseRulePayload(resolved.Value, true)
+		if !isDirectLikeTarget(target, directGroups) {
+			continue
+		}
+		lower := strings.ToLower(payload)
+		switch tp {
+		case "GEOSITE":
+			if lower == "private" {
+				hasPrivate = true
+			} else if lower == "cn" {
+				hasCnDomain = true
+			}
+		case "GEOIP":
+			if paramsHasSrc(params) {
+				continue
+			}
+			if lower == "lan" || lower == "private" {
+				hasLan = true
+			} else if lower == "cn" && geoIpCnIdx < 0 {
+				geoIpCnIdx = i
+				if strings.EqualFold(target, "DIRECT") {
+					geoIpCnTarget = "DIRECT"
+				} else {
+					geoIpCnTarget = target
+				}
+			}
+		case "IP-CIDR":
+			if !paramsHasSrc(params) && lower == "192.168.0.0/16" {
+				hasLan = true
+			}
+		}
+	}
+
+	result := make([]*yaml.Node, 0, len(pinnedPart)+len(keptProfile)+len(fallbackItems)+4)
+	result = append(result, pinnedPart...)
+
+	if len(cnItems) > 0 && geoIpCnIdx >= 0 {
+		result = append(result, keptProfile[:geoIpCnIdx]...)
+		if flags.private && !hasPrivate {
+			result = append(result, scalarRuleNode("GEOSITE,private,DIRECT"))
+		}
+		if flags.lan && !hasLan {
+			result = append(result, scalarRuleNode("GEOIP,LAN,DIRECT,no-resolve"))
+		}
+		if flags.cnDomain && !hasCnDomain {
+			result = append(result, scalarRuleNode("GEOSITE,cn,"+geoIpCnTarget))
+		}
+		result = append(result, keptProfile[geoIpCnIdx:]...)
+	} else {
+		result = append(result, keptProfile...)
+		if len(cnItems) > 0 && len(fallbackItems) > 0 {
+			if flags.private && !hasPrivate {
+				result = append(result, scalarRuleNode("GEOSITE,private,DIRECT"))
+			}
+			if flags.lan && !hasLan {
+				result = append(result, scalarRuleNode("GEOIP,LAN,DIRECT,no-resolve"))
+			}
+			if flags.cnDomain && !hasCnDomain {
+				result = append(result, scalarRuleNode("GEOSITE,cn,DIRECT"))
+			}
+			if flags.geoIpCn {
+				result = append(result, scalarRuleNode("GEOIP,CN,DIRECT,no-resolve"))
+			}
+		}
+	}
+
+	result = append(result, fallbackItems...)
+	setMappingValue(root, "rules", &yaml.Node{
+		Kind:    yaml.SequenceNode,
+		Tag:     "!!seq",
+		Content: result,
+	})
+	return nil
+}
+
+func scalarRuleNode(value string) *yaml.Node {
+	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value}
 }

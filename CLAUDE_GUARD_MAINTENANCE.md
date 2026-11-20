@@ -66,13 +66,13 @@ git submodule update --init --recursive
 | :--- | :--- |
 | `lib/features/claude_guard/claude_guard_config.dart` | 配置模型（`ClaudeGuardConfig`，含 macOS `launchLockEnabled` 开关）、运行时状态（`ClaudeGuardRuntime`、`ClaudeGuardStatus`）、Fail-Closed 状态判定与代理标准化 |
 | `lib/features/claude_guard/claude_guard_parser.dart` | 分享链接解析与校验（原生稳健解析 `socks5://` / `http://` / `https://`，其余 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` 等复用内核 `decodeShareLinks`，并统一调用内核 `validateProxies` 验证） |
-| `lib/features/claude_guard/claude_guard_rules.dart` | 全部内置 Claude 进程与域名规则、客户端 DoT(`853`)/DoH 旁路阻断、QUIC 阻断、WebRTC/STUN 防泄露规则、内置 `🌐 谷歌服务`/`🍎 苹果服务` 规则与分组构造、DNS 防泄露加固（含 `fake-ip-filter` 放行 `geosite:private`/`geosite:cn`）、订阅 IP 规则自动补 `,no-resolve`、Sniffer/TUN 加固、以及无 `MATCH` 时的兜底补全逻辑 |
+| `lib/features/claude_guard/claude_guard_rules.dart` | 全部内置 Claude 进程与域名规则、客户端 DoT(`853`)/DoH 旁路阻断、QUIC 阻断、WebRTC/STUN 防泄露规则、内置 `🌐 谷歌服务`/`🍎 苹果服务`/`🐟 兜底分流` 策略组与规则构造、DNS 防泄露加固（含 `fake-ip-filter` 放行 `geosite:private`/`geosite:cn`）、结构化 IP/`ipcidr` 规则集自动补 `,no-resolve`、`include-all` 隔离与多跳 `dialer-proxy` 防环、Sniffer/TUN 加固、以及统一国内/内网直连与 `MATCH,🐟 兜底分流` 接管逻辑 |
 | `lib/features/claude_guard/claude_macos_guard.dart` | macOS 侧进程精准识别与强杀（`Claude.app` 含 Helper 与 `claude` CLI）、可执行权限锁（`chmod a-x` / `chmod +x`）、`open -a` 拉起及 `osascript` 原生系统通知封装 |
 | `lib/features/claude_guard/claude_guard_provider.dart` | Riverpod 状态管理（独立持久化到 `SharedPreferences`，不侵入上游 `Config` Freezed 结构）、实时 TUN/可用出站监听、以及 macOS 启动管控控制器 `ClaudeDesktopGuardNotifier` |
 | `lib/features/claude_guard/claude_guard_view.dart` | 原生 `prism_ui` 风格的「Claude 防护」配置页、macOS「启动 Claude」按钮与「启动锁定与退出强杀」开关、专属节点与可选前置代理表单、内置规则只读预览页 |
 | `lib/features/claude_guard/claude_guard_card.dart` | 仪表盘「Claude 防护」状态磁贴（`ClaudeGuardTile`）、窄屏行组件与设置菜单入口 |
 | `lib/features/claude_guard/claude_guard.dart` | 模块统一导出入口 |
-| `core/guard_merge.go` | Go 侧订阅合并扩展：在 `mergeProfileBase` 阶段将 `x-claude-guard-proxies` 并入 `proxies`，将 `Claude Guard` 注入合适的 `select` 策略组（跳过自动测速组、拦截/直连优先组、过滤组、`include-all-proxies` 组及前置代理自身以防循环），追加内置 `🌐 谷歌服务` 与 `🍎 苹果服务` 策略组（若订阅中尚无同名分组），为订阅 `IP-CIDR`/`IP-CIDR6`/`GEOIP`/`IP-ASN` 规则自动补全 `,no-resolve`，并在原订阅无 `MATCH` 时追加大陆直连（如缺失）和兜底规则，最后清除所有 `x-claude-guard-*` 临时键 |
+| `core/guard_merge.go` | Go 侧订阅合并扩展：在 `mergeProfileBase` 阶段将 `x-claude-guard-proxies` 追加到 `proxies` 末尾，将 `Claude Guard` 注入合适的未过滤 `select` 策略组（跳过自动测速/故障转移/负载均衡、拦截/直连优先、带 `filter` 组及 `dialer-proxy` 多跳依赖链，并对 `include-all` / `include-all-proxies` 组用反引号 `exclude-filter` 隔离），追加内置 `🌐 谷歌服务`、`🍎 苹果服务` 与 `🐟 兜底分流`（激活时默认第 0 位为 `Claude Guard`），复用内核 `ParseRulePayload` 为 `IP-CIDR`/`IP-CIDR6`/`GEOIP`/`IP-ASN`/`IP-SUFFIX` 及 `behavior: ipcidr` 的 `RULE-SET` 结构化统一 `,no-resolve`，保证国内/内网直连规则在 `GEOIP,CN` 或最终 `MATCH` 前就位并统一收敛末尾为 `MATCH,🐟 兜底分流`，最后清除所有 `x-claude-guard-*` 临时键 |
 | `core/guard_merge_test.go` | Go 侧 `applyGuardOverlay` 单元测试 |
 | `test/features/claude_guard_test.dart` | Dart 侧规则、解析器、DNS/WebRTC/DoH 加固、`,no-resolve` 补全、Fail-Closed 熔断与 `makeRealProfileTask` 单元测试 |
 | `test/features/claude_macos_guard_test.dart` | macOS 进程匹配、权限加解锁、强杀、退出/掉线守卫、CLI 同步与系统通知单元测试 |
@@ -147,7 +147,7 @@ git submodule update --init --recursive
 - `fake-ip-filter`：
   - 内置加入 `geosite:private` 与 `geosite:cn`，大陆与内网域名经国内 DoH 直接返回真实国内 CDN IP（免 Fake-IP 转换，国内体验更顺且依赖自动更新的 GeoSite 数据库）；
   - 自动剔除含 `stun`/`turn` 的豁免项，防止海外 STUN 绕过 Fake-IP；
-- 订阅规则自动补全 `,no-resolve`：在 Dart（无 base 路径）与 Go `core/guard_merge.go`（订阅合并路径）对缺少 `no-resolve`/`src` 参数的顶层 `IP-CIDR`、`IP-CIDR6`、`GEOIP`、`IP-ASN` 规则自动追加 `,no-resolve`，避免第三方订阅 IP 规则在匹配阶段触发不必要的本地 DNS 解析或 DNS/出口错位（逻辑复合规则与已有参数保持不动）；
+- 订阅规则结构化补全 `,no-resolve` 与国内/内网直连 + 兜底接管：在 Dart 与 Go `core/guard_merge.go`（复用 Mihomo `rules/common.ParseRulePayload`）对顶层 `IP-CIDR`、`IP-CIDR6`、`GEOIP`、`IP-ASN`、`IP-SUFFIX` 以及 `rule-providers` 中声明为 `behavior: ipcidr` 的 `RULE-SET` 规则结构化统一 `,no-resolve`（自动清理多余空格、尾逗号与冲突的 `resolve` 参数）；在最终 `MATCH` 之前无条件保证 `GEOSITE,private,DIRECT`、`GEOIP,LAN,DIRECT,no-resolve`、`GEOSITE,cn,<DIRECT或直连优先组>`、`GEOIP,CN,<DIRECT或直连优先组>,no-resolve` 就位（若订阅已有目的 `GEOIP,CN` 则补在其前，否则补在末尾），并统一收敛最终规则为 `MATCH,🐟 兜底分流`（激活时默认第 0 位为 `Claude Guard`，熔断时退回原 `MATCH` 目标或无配置时的 `REJECT-DROP`，且随时可在代理页手动切换）；
 - `default-nameserver`：`223.5.5.5`、`119.29.29.29`（纯 IP 国内引导，用于解析 DoH 域名本身）；
 - `proxy-server-nameserver` 与 `direct-nameserver`：阿里 DoH + 腾讯 DoH（直连解析节点域名和大陆直连域名）；
 - `nameserver-policy`：
