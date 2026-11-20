@@ -4,8 +4,9 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -64,7 +65,9 @@ Future<void> openClaudeGuardView(BuildContext context) async {
 }
 
 class ClaudeGuardView extends ConsumerWidget {
-  const ClaudeGuardView({super.key});
+  const ClaudeGuardView({super.key, this.showMacOSControls});
+
+  final bool? showMacOSControls;
 
   Future<void> _openEditor(
     BuildContext context, {
@@ -82,12 +85,48 @@ class ClaudeGuardView extends ConsumerWidget {
     }
   }
 
+  Future<void> _handleLaunchClaude(
+    BuildContext context,
+    WidgetRef ref, {
+    String? blockerLabel,
+  }) async {
+    final outcome = await ref
+        .read(claudeDesktopGuardProvider.notifier)
+        .launchClaudeDesktop();
+    if (!context.mounted) {
+      return;
+    }
+    final message = claudeGuardLaunchFailureMessage(
+      context.appLocalizations,
+      outcome,
+      blockerLabel: blockerLabel,
+    );
+    if (message != null) {
+      dialogs.showBanner(message, level: BannerLevel.error);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final config = ref.watch(claudeGuardProvider);
     final runtime = ref.watch(claudeGuardRuntimeProvider);
+    final safeMode = ref.watch(safeModeProvider);
+    final macOSControls = showMacOSControls ?? (system.isMacOS && !safeMode);
+    final canLaunch = macOSControls && ref.watch(claudeGuardCanLaunchProvider);
+    final desktopState = macOSControls
+        ? ref.watch(claudeDesktopGuardProvider)
+        : const ClaudeDesktopGuardState();
+    final launchBlocker = !macOSControls || canLaunch
+        ? null
+        : claudeGuardLaunchBlockerLabel(
+            appLocalizations,
+            coreStatus: ref.watch(coreStatusProvider),
+            isRunning: ref.watch(isStartProvider),
+            suspended: ref.watch(suspendProvider),
+            runtime: runtime,
+          );
     final pinnedCount = claudeGuardPinnedRules(runtime).length;
     final nodeSubtitle =
         config.nodeDisplaySummary ??
@@ -109,6 +148,16 @@ class ClaudeGuardView extends ConsumerWidget {
         children: [
           _ClaudeGuardStatusBanner(
             runtime: runtime,
+            showLaunchButton: macOSControls,
+            canLaunch: canLaunch,
+            launching: desktopState.launching,
+            onLaunchClaude: macOSControls
+                ? () => _handleLaunchClaude(
+                    context,
+                    ref,
+                    blockerLabel: launchBlocker,
+                  )
+                : null,
             onAuthorizeTun:
                 system.isDesktop &&
                     runtime.status == ClaudeGuardStatus.blockedTunInactive
@@ -121,6 +170,34 @@ class ClaudeGuardView extends ConsumerWidget {
                   }
                 : null,
           ),
+          if (macOSControls)
+            generateSection(
+              title: appLocalizations.claudeGuardLaunchSection,
+              footer: canLaunch
+                  ? appLocalizations.claudeGuardLaunchHintReady
+                  : launchBlocker,
+              items: [
+                ConfigToggleItem(
+                  leading: GlyphIcon(
+                    config.launchLockEnabled
+                        ? AppGlyphs.lock
+                        : AppGlyphs.lockOpen,
+                  ),
+                  selector: claudeGuardProvider.select(
+                    (state) => state.launchLockEnabled,
+                  ),
+                  title: (l) => l.claudeGuardLaunchLock,
+                  subtitle: (l) => l.claudeGuardLaunchLockDesc,
+                  onChanged: (ref, value) {
+                    unawaited(
+                      ref
+                          .read(claudeGuardProvider.notifier)
+                          .setLaunchLockEnabled(value),
+                    );
+                  },
+                ),
+              ],
+            ),
           generateSection(
             title: appLocalizations.claudeGuardNode,
             footer: appLocalizations.claudeGuardNodeHint,
@@ -197,9 +274,20 @@ class ClaudeGuardView extends ConsumerWidget {
 }
 
 class _ClaudeGuardStatusBanner extends StatelessWidget {
-  const _ClaudeGuardStatusBanner({required this.runtime, this.onAuthorizeTun});
+  const _ClaudeGuardStatusBanner({
+    required this.runtime,
+    this.showLaunchButton = false,
+    this.canLaunch = false,
+    this.launching = false,
+    this.onLaunchClaude,
+    this.onAuthorizeTun,
+  });
 
   final ClaudeGuardRuntime runtime;
+  final bool showLaunchButton;
+  final bool canLaunch;
+  final bool launching;
+  final VoidCallback? onLaunchClaude;
   final VoidCallback? onAuthorizeTun;
 
   @override
@@ -217,6 +305,7 @@ class _ClaudeGuardStatusBanner extends StatelessWidget {
     final bodyColor = active
         ? colorScheme.onSurfaceVariant
         : colorScheme.onErrorContainer;
+    final hasActions = showLaunchButton || onAuthorizeTun != null;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -250,12 +339,37 @@ class _ClaudeGuardStatusBanner extends StatelessWidget {
                       .of(context)
                       .copyWith(color: bodyColor),
                 ),
-                if (onAuthorizeTun case final onAuthorize?)
+                if (hasActions)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: FilledButton(
-                      onPressed: onAuthorize,
-                      child: Text(appLocalizations.claudeGuardTunAuthorize),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (onAuthorizeTun case final onAuthorize?)
+                          FilledButton(
+                            onPressed: onAuthorize,
+                            child: Text(
+                              appLocalizations.claudeGuardTunAuthorize,
+                            ),
+                          ),
+                        if (showLaunchButton)
+                          FilledButton.icon(
+                            onPressed: canLaunch && !launching
+                                ? onLaunchClaude
+                                : null,
+                            icon: const GlyphIcon(
+                              AppGlyphs.openExternal,
+                              size: 16,
+                              fill: 1,
+                            ),
+                            label: Text(
+                              launching
+                                  ? appLocalizations.claudeGuardLaunchingClaude
+                                  : appLocalizations.claudeGuardLaunchClaude,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],

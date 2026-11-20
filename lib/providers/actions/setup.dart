@@ -252,6 +252,13 @@ class SetupAction extends _$SetupAction {
   }
 
   Future<bool> _stop(_RunRequest request) async {
+    if (request.previousStartTime != null &&
+        ref.read(coreStatusProvider) == CoreStatus.connected &&
+        ref.read(claudeGuardEffectiveTunProvider)) {
+      await ref
+          .read(claudeDesktopGuardProvider.notifier)
+          .handleProtectionLost(notify: true);
+    }
     (Object, StackTrace)? unanswered;
     try {
       await _setCoreRunning(request);
@@ -800,6 +807,14 @@ class SetupAction extends _$SetupAction {
         dialogs.showBanner(
           currentAppLocalizations.tunAuthorizationFailed,
           level: BannerLevel.error,
+        );
+        unawaited(
+          ref
+              .read(claudeDesktopGuardProvider.notifier)
+              .notifySystemAlert(
+                title: currentAppLocalizations.claudeGuardNotifyTitle,
+                body: currentAppLocalizations.claudeGuardNotifyTunFailed,
+              ),
         );
         return true;
     }

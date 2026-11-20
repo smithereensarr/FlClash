@@ -1183,5 +1183,22 @@
   "claudeGuardRulesSectionClaude": "Routage Claude (priorité maximale)",
   "claudeGuardRulesSectionAntiLeak": "Anti-fuite WebRTC et QUIC",
   "claudeGuardRulesSectionFallback": "Secours complété (sans MATCH)",
-  "claudeGuardRulesSectionServices": "Groupes de services Google et Apple"
+  "claudeGuardRulesSectionServices": "Groupes de services Google et Apple",
+  "claudeGuardLaunchClaude": "Lancer Claude",
+  "claudeGuardLaunchingClaude": "Lancement de Claude...",
+  "claudeGuardLaunchSection": "Contrôle de lancement Claude",
+  "claudeGuardLaunchLock": "Verrouillage au lancement et arrêt forcé à la sortie",
+  "claudeGuardLaunchLockDesc": "Verrouille Claude Desktop sauf lancement depuis ici, déverrouille Claude CLI uniquement sous protection, et ferme de force les deux avant de quitter FlClash ou en cas de perte TUN. Désactivez avant de désinstaller pour restaurer les permissions.",
+  "claudeGuardLaunchHintReady": "La protection est active. Lancez Claude en toute sécurité depuis ici ou la barre de menus.",
+  "claudeGuardLaunchDisabledCore": "Cœur non connecté",
+  "claudeGuardLaunchDisabledStopped": "Proxy arrêté",
+  "claudeGuardLaunchAppNotFound": "Claude.app est introuvable dans Applications.",
+  "claudeGuardLaunchUnlockFailed": "Impossible de déverrouiller Claude.app. Vérifiez le propriétaire ou les permissions du fichier.",
+  "claudeGuardLaunchFailed": "Échec du lancement de Claude.",
+  "claudeGuardNotifyTitle": "FlClash · Protection Claude",
+  "claudeGuardNotifyKilledAndLocked": "Protection interrompue. Les processus Claude ont été arrêtés de force et verrouillés.",
+  "claudeGuardNotifyLocked": "Protection interrompue. Les permissions de lancement de Claude ont été verrouillées.",
+  "claudeGuardNotifyCoreFailed": "Échec du démarrage du cœur. Claude reste verrouillé jusqu'à l'activation de la protection.",
+  "claudeGuardNotifyTunFailed": "Échec de l'autorisation TUN. Claude reste verrouillé jusqu'à l'activation de TUN.",
+  "claudeGuardNotifyProtectionLost": "La protection du cœur ou TUN a été interrompue. Vérifiez FlClash avant d'utiliser Claude."
 }

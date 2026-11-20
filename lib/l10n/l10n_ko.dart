@@ -4008,4 +4008,63 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get claudeGuardRulesSectionServices => 'Google 및 Apple 서비스 그룹';
+
+  @override
+  String get claudeGuardLaunchClaude => 'Claude 실행';
+
+  @override
+  String get claudeGuardLaunchingClaude => 'Claude 실행 중...';
+
+  @override
+  String get claudeGuardLaunchSection => 'Claude 앱 실행 제어';
+
+  @override
+  String get claudeGuardLaunchLock => '실행 잠금 및 종료 시 강제 종료';
+
+  @override
+  String get claudeGuardLaunchLockDesc =>
+      '여기에서 실행하지 않으면 Claude 데스크톱을 잠그고, 보호 중일 때만 Claude CLI를 해제합니다. FlClash 종료 또는 TUN 보호 중단 전에 둘 다 강제 종료하고 다시 잠급니다. 제거 전 끄면 권한이 복원됩니다.';
+
+  @override
+  String get claudeGuardLaunchHintReady =>
+      '보호가 활성화되었습니다. 여기 또는 메뉴 막대에서 안전하게 Claude를 실행하세요.';
+
+  @override
+  String get claudeGuardLaunchDisabledCore => '코어 연결 안 됨';
+
+  @override
+  String get claudeGuardLaunchDisabledStopped => '프록시 실행 안 됨';
+
+  @override
+  String get claudeGuardLaunchAppNotFound =>
+      '응용 프로그램 폴더에서 Claude.app을 찾을 수 없습니다.';
+
+  @override
+  String get claudeGuardLaunchUnlockFailed =>
+      'Claude.app의 잠금을 해제할 수 없습니다. 파일 소유권과 권한을 확인하세요.';
+
+  @override
+  String get claudeGuardLaunchFailed => 'Claude 실행에 실패했습니다.';
+
+  @override
+  String get claudeGuardNotifyTitle => 'FlClash · Claude 가드';
+
+  @override
+  String get claudeGuardNotifyKilledAndLocked =>
+      '보호가 중단되었습니다. Claude 프로세스를 강제 종료하고 실행 권한을 잠갔습니다.';
+
+  @override
+  String get claudeGuardNotifyLocked => '보호가 중단되었습니다. Claude 실행 권한을 잠갔습니다.';
+
+  @override
+  String get claudeGuardNotifyCoreFailed =>
+      '코어 시작에 실패했습니다. 보호가 활성화될 때까지 Claude는 잠겨 있습니다.';
+
+  @override
+  String get claudeGuardNotifyTunFailed =>
+      'TUN 권한 부여에 실패했습니다. TUN이 활성화될 때까지 Claude는 잠겨 있습니다.';
+
+  @override
+  String get claudeGuardNotifyProtectionLost =>
+      '코어 또는 TUN 보호가 중단되었습니다. Claude를 사용하기 전에 FlClash를 확인하세요.';
 }

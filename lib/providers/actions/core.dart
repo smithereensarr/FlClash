@@ -29,9 +29,18 @@ class CoreAction extends _$CoreAction {
       await _applyLifecycleResult(result);
     } catch (error) {
       _markStopped(error);
-      dialogs.showBanner(
-        ref.read(coreStopReasonProvider) ?? '',
-        level: BannerLevel.error,
+      final reason = ref.read(coreStopReasonProvider) ?? '';
+      dialogs.showBanner(reason, level: BannerLevel.error);
+      final l = currentAppLocalizations;
+      unawaited(
+        ref
+            .read(claudeDesktopGuardProvider.notifier)
+            .notifySystemAlert(
+              title: l.claudeGuardNotifyTitle,
+              body: reason.isEmpty
+                  ? l.claudeGuardNotifyCoreFailed
+                  : '${l.claudeGuardNotifyCoreFailed} ($reason)',
+            ),
       );
     }
   }
@@ -121,6 +130,11 @@ class CoreAction extends _$CoreAction {
 
   Future<bool> _runRestartWorker() async {
     try {
+      if (ref.read(claudeGuardTunProtectedProvider)) {
+        await ref
+            .read(claudeDesktopGuardProvider.notifier)
+            .handleProtectionLost(notify: false);
+      }
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
       final result = await restartLifecycle();
       if (!await _applyLifecycleResult(result, statusFirst: true)) {

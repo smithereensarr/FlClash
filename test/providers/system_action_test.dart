@@ -4,6 +4,7 @@ import 'dart:ui' show Brightness, Color;
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
@@ -256,6 +257,28 @@ void main() {
   });
 
   test(
+    'real cleanupExitResources force-kills and locks Claude before closing Core',
+    () async {
+      final order = <String>[];
+      final host = _ExitRecordingMacOSHost(order);
+      final action = _ExitOrderSystemAction(order);
+      final container = ProviderContainer(
+        overrides: [
+          safeModeProvider.overrideWithValue(false),
+          claudeMacOSHostProvider.overrideWithValue(host),
+          systemActionProvider.overrideWith(() => action),
+        ],
+      );
+      globalState.container = container;
+      addTearDown(container.dispose);
+
+      await container.read(systemActionProvider.notifier).handleExit(false);
+
+      expect(order, ['kill', 'lock', 'window', 'core', 'exit']);
+    },
+  );
+
+  test(
     'saving preferences captures the latest normal window geometry',
     () async {
       await mockPreferences();
@@ -360,5 +383,49 @@ class _TunRetryRecordingSetupAction extends SetupAction {
   @override
   Future<void> retryTunAuthorization() async {
     retryCalls++;
+  }
+}
+
+class _ExitOrderSystemAction extends SystemAction {
+  final List<String> order;
+
+  _ExitOrderSystemAction(this.order);
+
+  @override
+  Future<void> closeWindow() async => order.add('window');
+
+  @override
+  Future<void> closeCore() async => order.add('core');
+
+  @override
+  Future<void> exitApplication() async => order.add('exit');
+}
+
+class _ExitRecordingMacOSHost extends NoopClaudeMacOSHost {
+  final List<String> order;
+
+  _ExitRecordingMacOSHost(this.order);
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<List<String>> findDesktopExecutablePaths() async => const [
+    '/Applications/Claude.app/Contents/MacOS/Claude',
+  ];
+
+  @override
+  Future<int> forceKillAllClaude({
+    Duration pollInterval = const Duration(milliseconds: 100),
+    int maxVerifyRounds = 5,
+  }) async {
+    order.add('kill');
+    return 1;
+  }
+
+  @override
+  Future<bool> lockExecutable(String path) async {
+    order.add('lock');
+    return true;
   }
 }

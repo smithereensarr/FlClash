@@ -82,6 +82,7 @@ class ClaudeGuardConfig {
   final Map<String, dynamic>? parsedDialerProxy;
   final String? parseError;
   final String? dialerError;
+  final bool launchLockEnabled;
 
   const ClaudeGuardConfig({
     this.nodeLink = '',
@@ -90,6 +91,7 @@ class ClaudeGuardConfig {
     this.parsedDialerProxy,
     this.parseError,
     this.dialerError,
+    this.launchLockEnabled = true,
   });
 
   bool get hasNodeLink => nodeLink.trim().isNotEmpty;
@@ -104,6 +106,15 @@ class ClaudeGuardConfig {
 
   String? get dialerDisplaySummary => _formatProxySummary(parsedDialerProxy);
 
+  bool hasSameRoutingConfig(ClaudeGuardConfig other) {
+    return other.nodeLink == nodeLink &&
+        other.dialerProxy == dialerProxy &&
+        other.parseError == parseError &&
+        other.dialerError == dialerError &&
+        _deepEquality.equals(other.parsedProxy, parsedProxy) &&
+        _deepEquality.equals(other.parsedDialerProxy, parsedDialerProxy);
+  }
+
   ClaudeGuardConfig copyWith({
     String? nodeLink,
     Map<String, dynamic>? parsedProxy,
@@ -115,6 +126,7 @@ class ClaudeGuardConfig {
     bool clearParseError = false,
     String? dialerError,
     bool clearDialerError = false,
+    bool? launchLockEnabled,
   }) {
     return ClaudeGuardConfig(
       nodeLink: nodeLink ?? this.nodeLink,
@@ -125,6 +137,7 @@ class ClaudeGuardConfig {
           : (parsedDialerProxy ?? this.parsedDialerProxy),
       parseError: clearParseError ? null : (parseError ?? this.parseError),
       dialerError: clearDialerError ? null : (dialerError ?? this.dialerError),
+      launchLockEnabled: launchLockEnabled ?? this.launchLockEnabled,
     );
   }
 
@@ -135,6 +148,7 @@ class ClaudeGuardConfig {
     'parsedDialerProxy': ?parsedDialerProxy,
     'parseError': ?parseError,
     'dialerError': ?dialerError,
+    'launchLockEnabled': launchLockEnabled,
   };
 
   factory ClaudeGuardConfig.fromJson(Map<String, Object?>? json) {
@@ -154,6 +168,9 @@ class ClaudeGuardConfig {
       dialerError: json['dialerError'] is String
           ? json['dialerError']! as String
           : null,
+      launchLockEnabled: json['launchLockEnabled'] is bool
+          ? json['launchLockEnabled']! as bool
+          : true,
     );
   }
 
@@ -161,12 +178,8 @@ class ClaudeGuardConfig {
   bool operator ==(Object other) {
     return identical(this, other) ||
         other is ClaudeGuardConfig &&
-            other.nodeLink == nodeLink &&
-            other.dialerProxy == dialerProxy &&
-            other.parseError == parseError &&
-            other.dialerError == dialerError &&
-            _deepEquality.equals(other.parsedProxy, parsedProxy) &&
-            _deepEquality.equals(other.parsedDialerProxy, parsedDialerProxy);
+            other.launchLockEnabled == launchLockEnabled &&
+            hasSameRoutingConfig(other);
   }
 
   @override
@@ -175,6 +188,7 @@ class ClaudeGuardConfig {
     dialerProxy,
     parseError,
     dialerError,
+    launchLockEnabled,
     _deepEquality.hash(parsedProxy),
     _deepEquality.hash(parsedDialerProxy),
   );

@@ -6,8 +6,10 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart';
@@ -207,6 +209,48 @@ void main() {
         File('assets/images/tray/macos/status_4.png').readAsBytesSync(),
       );
     });
+
+    test('omits Launch Claude in safe mode', () async {
+      await update(_trayState(isStart: true, safeMode: true));
+
+      expect(
+        _labels(showCall()),
+        isNot(contains(currentAppLocalizations.claudeGuardLaunchClaude)),
+      );
+    });
+  });
+
+  test('macOS tray exposes Launch Claude disabled until protected', () async {
+    await update(_trayState());
+    final l10n = currentAppLocalizations;
+
+    final disabledItem = _item(showCall(), l10n.claudeGuardLaunchClaude);
+    expect(disabledItem['enabled'], isFalse);
+    expect(disabledItem['detail'], l10n.claudeGuardLaunchDisabledCore);
+
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    container.read(runTimeProvider.notifier).value = 1000;
+    container.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.authorized;
+    container
+        .read(claudeGuardProvider.notifier)
+        .load(
+          const ClaudeGuardConfig(
+            nodeLink: 'socks5://1.2.3.4:1080',
+            parsedProxy: {
+              'name': claudeGuardNodeName,
+              'type': 'socks5',
+              'server': '1.2.3.4',
+              'port': 1080,
+            },
+          ),
+        );
+
+    await update(_trayState(isStart: true, tunEnable: true));
+
+    final enabledItem = _item(showCall(), l10n.claudeGuardLaunchClaude);
+    expect(enabledItem['enabled'], isTrue);
+    expect(enabledItem, isNot(contains('detail')));
   });
 
   test('locks outbound mode entry to rule', () async {
@@ -404,6 +448,10 @@ void main() {
         isNot(contains(currentAppLocalizations.monochromeIcon)),
       );
       expect(_labels(showCall()), isNot(contains(HotAction.delayTest.label)));
+      expect(
+        _labels(showCall()),
+        isNot(contains(currentAppLocalizations.claudeGuardLaunchClaude)),
+      );
     });
 
     test('joins modifiers with + in the hotkey hints', () async {

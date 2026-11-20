@@ -4114,4 +4114,65 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get claudeGuardRulesSectionServices =>
       'Группы сервисов Google и Apple';
+
+  @override
+  String get claudeGuardLaunchClaude => 'Запустить Claude';
+
+  @override
+  String get claudeGuardLaunchingClaude => 'Запуск Claude...';
+
+  @override
+  String get claudeGuardLaunchSection => 'Контроль запуска Claude';
+
+  @override
+  String get claudeGuardLaunchLock =>
+      'Блокировка запуска и завершение при выходе';
+
+  @override
+  String get claudeGuardLaunchLockDesc =>
+      'Блокирует Claude Desktop вне запуска отсюда, разблокирует Claude CLI только под защитой и принудительно завершает оба перед выходом из FlClash или при потере TUN. Отключите перед удалением, чтобы вернуть права.';
+
+  @override
+  String get claudeGuardLaunchHintReady =>
+      'Защита активна. Безопасно запускайте Claude отсюда или из строки меню.';
+
+  @override
+  String get claudeGuardLaunchDisabledCore => 'Ядро не подключено';
+
+  @override
+  String get claudeGuardLaunchDisabledStopped => 'Прокси не запущен';
+
+  @override
+  String get claudeGuardLaunchAppNotFound =>
+      'Claude.app не найден в папке Программы.';
+
+  @override
+  String get claudeGuardLaunchUnlockFailed =>
+      'Не удалось разблокировать Claude.app. Проверьте владельца и права доступа.';
+
+  @override
+  String get claudeGuardLaunchFailed => 'Не удалось запустить Claude.';
+
+  @override
+  String get claudeGuardNotifyTitle => 'FlClash · Защита Claude';
+
+  @override
+  String get claudeGuardNotifyKilledAndLocked =>
+      'Защита прервана. Процессы Claude принудительно завершены, запуск заблокирован.';
+
+  @override
+  String get claudeGuardNotifyLocked =>
+      'Защита прервана. Права запуска Claude заблокированы.';
+
+  @override
+  String get claudeGuardNotifyCoreFailed =>
+      'Не удалось запустить ядро. Claude останется заблокирован до включения защиты.';
+
+  @override
+  String get claudeGuardNotifyTunFailed =>
+      'Ошибка авторизации TUN. Claude останется заблокирован до включения TUN.';
+
+  @override
+  String get claudeGuardNotifyProtectionLost =>
+      'Защита ядра или TUN прервана. Проверьте FlClash перед использованием Claude.';
 }

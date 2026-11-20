@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_provider.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/state.dart';
@@ -41,6 +42,24 @@ class _TrayManagerState extends ConsumerState<TrayManager> {
       }
     });
     if (system.isMacOS) {
+      ref.listenManual(claudeGuardCanLaunchProvider, (prev, next) {
+        if (prev != next) {
+          _requestUpdate();
+        }
+      });
+      ref.listenManual(coreStatusProvider, (prev, next) {
+        if (prev != next) {
+          _requestUpdate();
+        }
+      });
+      ref.listenManual(
+        claudeGuardRuntimeProvider.select((runtime) => runtime.status),
+        (prev, next) {
+          if (prev != next) {
+            _requestUpdate();
+          }
+        },
+      );
       ref.listenManual(trayDelaysProvider, (prev, next) {
         if (!const DeepCollectionEquality().equals(prev, next)) {
           _requestUpdate();

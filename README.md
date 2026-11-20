@@ -38,6 +38,20 @@ A multi-platform proxy client based on ClashMeta. Simple to use, open source and
   global hotkeys on the desktop.
 - **Open source and ad-free**, licensed under GPL-3.0.
 
+## Claude Guard & macOS Launch Guard (Custom Branch)
+
+The `custom` branch extends upstream FlClash with built-in **Claude Guard** anti-leak protection and macOS application launch control (see [CLAUDE_GUARD_MAINTENANCE.md](CLAUDE_GUARD_MAINTENANCE.md) for architecture and upstream sync details):
+
+- **Fail-closed dedicated routing**: Pinned rules route Claude, Anthropic, and MCP processes/domains through a dedicated Claude Guard node (with optional relay/`dialer-proxy`), enforcing TUN-only Rule mode with system proxy and IPv6 disabled. Whenever the dedicated node, relay, or TUN is not ready, Claude traffic and DNS fail closed (`REJECT-DROP` / `rcode://refused`) rather than leaking direct.
+- **DNS, WebRTC & QUIC anti-leak**: Blocks client DoT (`853`), public DoH bypasses, and Claude QUIC (`UDP/443`), routes overseas STUN/TURN through the dedicated node (blocked on fail-closed), and keeps Mainland China traffic and domestic calls direct.
+- **macOS launch lock & force-kill on exit** (toggleable in the Claude Guard page, enabled by default):
+  - **Kill & lock before TUN teardown**: On real FlClash exit (not minimize-to-tray) or when Core/TUN protection drops, FlClash force-kills `Claude.app` (including Helper subprocesses) and `claude` CLI **before** tearing down TUN, then removes their execute bits (`chmod a-x`). Even if FlClash fails to start on the next boot, macOS refuses direct clicks on `Claude.app` and `claude` CLI invocations.
+  - **Launch only through FlClash**: Use the **Launch Claude** button in the **macOS menu bar tray** or the **Claude Guard** page. It is enabled only while Core is connected, proxy is running, TUN is active, and Claude Guard is protected. Closing `Claude.app` automatically re-locks it; `claude` CLI unlocks and locks automatically with protection readiness.
+  - **No false kills during config fail-closed + native alerts**: Editing the dedicated node or switching subscriptions while TUN stays active (dropping traffic via `REJECT-DROP`) does not kill running Claude apps. Core startup failures, crashes, TUN authorization failures, and protection drops trigger native macOS system notifications.
+- **Setup & uninstall notes**:
+  - Turn off Claude Desktop's own "Open at login" item in Claude Settings or macOS Login Items, and always launch Claude from FlClash.
+  - Before uninstalling FlClash, disable **Launch lock & force-kill on exit** in the Claude Guard page to restore execute permissions automatically (or run `chmod +x /Applications/Claude.app/Contents/MacOS/Claude` in Terminal).
+
 ## Download
 
 Get the latest build from [GitHub Releases](https://github.com/chen08209/FlClash/releases/latest), or open the

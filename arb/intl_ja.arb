@@ -1183,5 +1183,22 @@
   "claudeGuardRulesSectionClaude": "Claude 優先ルーティング",
   "claudeGuardRulesSectionAntiLeak": "WebRTC・QUIC 漏えい防止",
   "claudeGuardRulesSectionFallback": "MATCH 未定義時の補完フォールバック",
-  "claudeGuardRulesSectionServices": "Google・Apple サービスグループ"
+  "claudeGuardRulesSectionServices": "Google・Apple サービスグループ",
+  "claudeGuardLaunchClaude": "Claude を起動",
+  "claudeGuardLaunchingClaude": "Claude を起動中...",
+  "claudeGuardLaunchSection": "Claude アプリ起動ガード",
+  "claudeGuardLaunchLock": "起動ロックと終了時の強制終了",
+  "claudeGuardLaunchLockDesc": "ここ以外からの Claude デスクトップ起動をロックし、保護中のみ Claude CLI を解除します。FlClash 終了時または TUN 保護中断前に両方を強制終了して再ロックします。アンインストール前にオフにすると権限を復元します。",
+  "claudeGuardLaunchHintReady": "保護は有効です。ここまたはメニューバーから安全に Claude を起動できます。",
+  "claudeGuardLaunchDisabledCore": "コア未接続",
+  "claudeGuardLaunchDisabledStopped": "プロキシ未起動",
+  "claudeGuardLaunchAppNotFound": "アプリケーション内に Claude.app が見つかりませんでした。",
+  "claudeGuardLaunchUnlockFailed": "Claude.app のロックを解除できませんでした。所有者と権限を確認してください。",
+  "claudeGuardLaunchFailed": "Claude の起動に失敗しました。",
+  "claudeGuardNotifyTitle": "FlClash · Claude ガード",
+  "claudeGuardNotifyKilledAndLocked": "保護が中断されました。Claude プロセスを強制終了し、起動権限をロックしました。",
+  "claudeGuardNotifyLocked": "保護が中断されました。Claude の起動権限をロックしました。",
+  "claudeGuardNotifyCoreFailed": "コアの起動に失敗しました。保護が有効になるまで Claude はロックされます。",
+  "claudeGuardNotifyTunFailed": "TUN の認証に失敗しました。TUN が有効になるまで Claude はロックされます。",
+  "claudeGuardNotifyProtectionLost": "コアまたは TUN の保護が中断されました。Claude を使う前に FlClash を確認してください。"
 }

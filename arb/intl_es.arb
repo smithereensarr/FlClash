@@ -1183,5 +1183,22 @@
   "claudeGuardRulesSectionClaude": "Enrutamiento de Claude (prioridad máxima)",
   "claudeGuardRulesSectionAntiLeak": "Antifugas WebRTC y QUIC",
   "claudeGuardRulesSectionFallback": "Respaldo añadido (sin MATCH)",
-  "claudeGuardRulesSectionServices": "Grupos de servicios de Google y Apple"
+  "claudeGuardRulesSectionServices": "Grupos de servicios de Google y Apple",
+  "claudeGuardLaunchClaude": "Iniciar Claude",
+  "claudeGuardLaunchingClaude": "Iniciando Claude...",
+  "claudeGuardLaunchSection": "Control de inicio de Claude",
+  "claudeGuardLaunchLock": "Bloqueo de inicio y cierre forzado al salir",
+  "claudeGuardLaunchLockDesc": "Mantiene Claude Desktop bloqueado salvo que se inicie desde aquí, desbloquea Claude CLI solo con protección activa y cierra ambos a la fuerza antes de salir de FlClash o si cae TUN. Desactívalo antes de desinstalar para restaurar permisos.",
+  "claudeGuardLaunchHintReady": "Protección activa. Inicia Claude de forma segura desde aquí o la barra de menús.",
+  "claudeGuardLaunchDisabledCore": "Núcleo desconectado",
+  "claudeGuardLaunchDisabledStopped": "Proxy detenido",
+  "claudeGuardLaunchAppNotFound": "No se encontró Claude.app en Aplicaciones.",
+  "claudeGuardLaunchUnlockFailed": "No se pudo desbloquear Claude.app. Revisa la propiedad o los permisos del archivo.",
+  "claudeGuardLaunchFailed": "No se pudo iniciar Claude.",
+  "claudeGuardNotifyTitle": "FlClash · Protección Claude",
+  "claudeGuardNotifyKilledAndLocked": "Protección interrumpida. Se cerraron a la fuerza los procesos de Claude y se bloquearon sus permisos.",
+  "claudeGuardNotifyLocked": "Protección interrumpida. Se bloquearon los permisos de inicio de Claude.",
+  "claudeGuardNotifyCoreFailed": "Error al iniciar el núcleo. Claude permanecerá bloqueado hasta activar la protección.",
+  "claudeGuardNotifyTunFailed": "Error de autorización TUN. Claude permanecerá bloqueado hasta activar TUN.",
+  "claudeGuardNotifyProtectionLost": "Se interrumpió la protección del núcleo o TUN. Revisa FlClash antes de usar Claude."
 }

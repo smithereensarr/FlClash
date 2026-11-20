@@ -44,6 +44,15 @@ class SystemAction extends _$SystemAction {
 
   @protected
   Future<void> cleanupExitResources(bool needSave) async {
+    await ref
+        .read(claudeDesktopGuardProvider.notifier)
+        .prepareForAppExit()
+        .onError<Object>((error, stackTrace) {
+          commonPrint.log(
+            'Claude exit guard failed: ${compactError(error)}',
+            logLevel: LogLevel.error,
+          );
+        });
     final saveOperation = needSave ? _savePreferencesSafely() : null;
     final tray = trayPort;
     if (tray != null) {

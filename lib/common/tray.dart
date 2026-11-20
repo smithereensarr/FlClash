@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_provider.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -150,6 +154,12 @@ class AppTray implements TrayPort {
 
     return [
       showItem,
+      if (isMacOS && !trayState.safeMode)
+        _buildClaudeLaunchItem(
+          trayState: trayState,
+          read: read,
+          appLocalizations: appLocalizations,
+        ),
       TrayMenuCheckbox(
         label: trayState.isStart
             ? appLocalizations.stop
@@ -203,6 +213,50 @@ class AppTray implements TrayPort {
       const TrayMenuSeparator(),
       exitItem,
     ];
+  }
+
+  TrayMenuAction _buildClaudeLaunchItem({
+    required TrayState trayState,
+    required ProviderReader read,
+    required AppLocalizations appLocalizations,
+  }) {
+    final canLaunch = read(claudeGuardCanLaunchProvider);
+    final blocker = canLaunch
+        ? null
+        : claudeGuardLaunchBlockerLabel(
+            appLocalizations,
+            coreStatus: read(coreStatusProvider),
+            isRunning: trayState.isStart,
+            suspended: trayState.suspended,
+            runtime: read(claudeGuardRuntimeProvider),
+          );
+    return TrayMenuAction(
+      label: appLocalizations.claudeGuardLaunchClaude,
+      detail: blocker,
+      enabled: canLaunch,
+      onSelected: () {
+        unawaited(_launchClaudeFromTray(read, blocker));
+      },
+    );
+  }
+
+  Future<void> _launchClaudeFromTray(
+    ProviderReader read,
+    String? blocker,
+  ) async {
+    final controller = read(claudeDesktopGuardProvider.notifier);
+    final outcome = await controller.launchClaudeDesktop();
+    final message = claudeGuardLaunchFailureMessage(
+      currentAppLocalizations,
+      outcome,
+      blockerLabel: blocker,
+    );
+    if (message != null) {
+      await controller.notifySystemAlert(
+        title: currentAppLocalizations.claudeGuardNotifyTitle,
+        body: message,
+      );
+    }
   }
 
   String? _shortcut(TrayState trayState, HotAction action) {

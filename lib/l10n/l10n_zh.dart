@@ -3878,4 +3878,58 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get claudeGuardRulesSectionServices => '谷歌与苹果服务分组';
+
+  @override
+  String get claudeGuardLaunchClaude => '启动 Claude';
+
+  @override
+  String get claudeGuardLaunchingClaude => '正在启动 Claude...';
+
+  @override
+  String get claudeGuardLaunchSection => 'Claude 应用启动管控';
+
+  @override
+  String get claudeGuardLaunchLock => '启动锁定与退出强杀';
+
+  @override
+  String get claudeGuardLaunchLockDesc =>
+      '非经此处启动时锁定 Claude 客户端，仅在防护生效时解锁 Claude CLI，并在退出 FlClash 或 TUN 防护中断前强杀并重新锁定；卸载前关闭即可一键恢复权限。';
+
+  @override
+  String get claudeGuardLaunchHintReady => '防护已就绪，可通过此处或菜单栏安全启动 Claude。';
+
+  @override
+  String get claudeGuardLaunchDisabledCore => '核心未连接';
+
+  @override
+  String get claudeGuardLaunchDisabledStopped => '代理未启动';
+
+  @override
+  String get claudeGuardLaunchAppNotFound => '未在应用程序目录中找到 Claude.app。';
+
+  @override
+  String get claudeGuardLaunchUnlockFailed => '无法解锁 Claude.app，请检查应用文件归属与权限。';
+
+  @override
+  String get claudeGuardLaunchFailed => '启动 Claude 失败。';
+
+  @override
+  String get claudeGuardNotifyTitle => 'FlClash · Claude 防护';
+
+  @override
+  String get claudeGuardNotifyKilledAndLocked =>
+      '核心或 TUN 防护已中断，已强杀 Claude 进程并锁定启动权限。';
+
+  @override
+  String get claudeGuardNotifyLocked => '核心或 TUN 防护已中断，已锁定 Claude 启动权限。';
+
+  @override
+  String get claudeGuardNotifyCoreFailed => '核心启动失败，防护生效前 Claude 将保持锁定。';
+
+  @override
+  String get claudeGuardNotifyTunFailed => 'TUN 授权失败，启用 TUN 前 Claude 将保持锁定。';
+
+  @override
+  String get claudeGuardNotifyProtectionLost =>
+      '核心或 TUN 防护已中断，继续使用 Claude 前请先检查 FlClash。';
 }

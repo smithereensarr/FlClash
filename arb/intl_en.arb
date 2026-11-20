@@ -1318,5 +1318,22 @@
   "claudeGuardRulesSectionClaude": "Claude routing (top priority)",
   "claudeGuardRulesSectionAntiLeak": "WebRTC & QUIC anti-leak",
   "claudeGuardRulesSectionFallback": "Supplemented fallback (when no MATCH)",
-  "claudeGuardRulesSectionServices": "Google & Apple service groups"
+  "claudeGuardRulesSectionServices": "Google & Apple service groups",
+  "claudeGuardLaunchClaude": "Launch Claude",
+  "claudeGuardLaunchingClaude": "Launching Claude...",
+  "claudeGuardLaunchSection": "Claude app guard",
+  "claudeGuardLaunchLock": "Launch lock & force-kill on exit",
+  "claudeGuardLaunchLockDesc": "Keep Claude Desktop locked unless launched here, unlock Claude CLI only while protected, and force-kill both before exiting FlClash or when TUN protection drops. Turn off before uninstalling to restore permissions.",
+  "claudeGuardLaunchHintReady": "Protection is active. Launch Claude safely from here or the menu bar.",
+  "claudeGuardLaunchDisabledCore": "Core not connected",
+  "claudeGuardLaunchDisabledStopped": "Proxy not running",
+  "claudeGuardLaunchAppNotFound": "Claude.app was not found in Applications.",
+  "claudeGuardLaunchUnlockFailed": "Could not unlock Claude.app. Check file ownership or permissions.",
+  "claudeGuardLaunchFailed": "Failed to launch Claude.",
+  "claudeGuardNotifyTitle": "FlClash · Claude Guard",
+  "claudeGuardNotifyKilledAndLocked": "Protection interrupted. Force-killed Claude processes and locked launch permissions.",
+  "claudeGuardNotifyLocked": "Protection interrupted. Claude launch permissions have been locked.",
+  "claudeGuardNotifyCoreFailed": "Core failed to start. Claude stays locked until protection is active.",
+  "claudeGuardNotifyTunFailed": "TUN authorization failed. Claude stays locked until TUN is active.",
+  "claudeGuardNotifyProtectionLost": "Core or TUN protection was interrupted. Check FlClash before using Claude."
 }

@@ -1183,5 +1183,22 @@
   "claudeGuardRulesSectionClaude": "Приоритетная маршрутизация Claude",
   "claudeGuardRulesSectionAntiLeak": "Защита WebRTC и QUIC",
   "claudeGuardRulesSectionFallback": "Автоматический MATCH (если отсутствует)",
-  "claudeGuardRulesSectionServices": "Группы сервисов Google и Apple"
+  "claudeGuardRulesSectionServices": "Группы сервисов Google и Apple",
+  "claudeGuardLaunchClaude": "Запустить Claude",
+  "claudeGuardLaunchingClaude": "Запуск Claude...",
+  "claudeGuardLaunchSection": "Контроль запуска Claude",
+  "claudeGuardLaunchLock": "Блокировка запуска и завершение при выходе",
+  "claudeGuardLaunchLockDesc": "Блокирует Claude Desktop вне запуска отсюда, разблокирует Claude CLI только под защитой и принудительно завершает оба перед выходом из FlClash или при потере TUN. Отключите перед удалением, чтобы вернуть права.",
+  "claudeGuardLaunchHintReady": "Защита активна. Безопасно запускайте Claude отсюда или из строки меню.",
+  "claudeGuardLaunchDisabledCore": "Ядро не подключено",
+  "claudeGuardLaunchDisabledStopped": "Прокси не запущен",
+  "claudeGuardLaunchAppNotFound": "Claude.app не найден в папке Программы.",
+  "claudeGuardLaunchUnlockFailed": "Не удалось разблокировать Claude.app. Проверьте владельца и права доступа.",
+  "claudeGuardLaunchFailed": "Не удалось запустить Claude.",
+  "claudeGuardNotifyTitle": "FlClash · Защита Claude",
+  "claudeGuardNotifyKilledAndLocked": "Защита прервана. Процессы Claude принудительно завершены, запуск заблокирован.",
+  "claudeGuardNotifyLocked": "Защита прервана. Права запуска Claude заблокированы.",
+  "claudeGuardNotifyCoreFailed": "Не удалось запустить ядро. Claude останется заблокирован до включения защиты.",
+  "claudeGuardNotifyTunFailed": "Ошибка авторизации TUN. Claude останется заблокирован до включения TUN.",
+  "claudeGuardNotifyProtectionLost": "Защита ядра или TUN прервана. Проверьте FlClash перед использованием Claude."
 }

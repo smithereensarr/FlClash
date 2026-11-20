@@ -4161,4 +4161,65 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get claudeGuardRulesSectionServices =>
       'Grupos de servicios de Google y Apple';
+
+  @override
+  String get claudeGuardLaunchClaude => 'Iniciar Claude';
+
+  @override
+  String get claudeGuardLaunchingClaude => 'Iniciando Claude...';
+
+  @override
+  String get claudeGuardLaunchSection => 'Control de inicio de Claude';
+
+  @override
+  String get claudeGuardLaunchLock =>
+      'Bloqueo de inicio y cierre forzado al salir';
+
+  @override
+  String get claudeGuardLaunchLockDesc =>
+      'Mantiene Claude Desktop bloqueado salvo que se inicie desde aquí, desbloquea Claude CLI solo con protección activa y cierra ambos a la fuerza antes de salir de FlClash o si cae TUN. Desactívalo antes de desinstalar para restaurar permisos.';
+
+  @override
+  String get claudeGuardLaunchHintReady =>
+      'Protección activa. Inicia Claude de forma segura desde aquí o la barra de menús.';
+
+  @override
+  String get claudeGuardLaunchDisabledCore => 'Núcleo desconectado';
+
+  @override
+  String get claudeGuardLaunchDisabledStopped => 'Proxy detenido';
+
+  @override
+  String get claudeGuardLaunchAppNotFound =>
+      'No se encontró Claude.app en Aplicaciones.';
+
+  @override
+  String get claudeGuardLaunchUnlockFailed =>
+      'No se pudo desbloquear Claude.app. Revisa la propiedad o los permisos del archivo.';
+
+  @override
+  String get claudeGuardLaunchFailed => 'No se pudo iniciar Claude.';
+
+  @override
+  String get claudeGuardNotifyTitle => 'FlClash · Protección Claude';
+
+  @override
+  String get claudeGuardNotifyKilledAndLocked =>
+      'Protección interrumpida. Se cerraron a la fuerza los procesos de Claude y se bloquearon sus permisos.';
+
+  @override
+  String get claudeGuardNotifyLocked =>
+      'Protección interrumpida. Se bloquearon los permisos de inicio de Claude.';
+
+  @override
+  String get claudeGuardNotifyCoreFailed =>
+      'Error al iniciar el núcleo. Claude permanecerá bloqueado hasta activar la protección.';
+
+  @override
+  String get claudeGuardNotifyTunFailed =>
+      'Error de autorización TUN. Claude permanecerá bloqueado hasta activar TUN.';
+
+  @override
+  String get claudeGuardNotifyProtectionLost =>
+      'Se interrumpió la protección del núcleo o TUN. Revisa FlClash antes de usar Claude.';
 }

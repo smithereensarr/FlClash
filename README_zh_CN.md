@@ -35,6 +35,20 @@
 - **平台细节**：Android 上有快捷设置磁贴、分应用代理和 Android TV 支持；桌面端有托盘菜单和全局快捷键。
 - **开源无广告**，以 GPL-3.0 协议发布。
 
+## Claude 防护与 macOS 启动管控（自定义分支特性）
+
+本仓库 `custom` 分支在上游 FlClash 基础上内置了 **Claude 防护（Claude Guard）**，提供开箱即用的防泄露与 macOS 端启动管控能力（维护与同步说明见 [CLAUDE_GUARD_MAINTENANCE.md](CLAUDE_GUARD_MAINTENANCE.md)）：
+
+- **Fail-Closed 专属路由**：Claude / Anthropic / MCP 相关进程与域名置顶走独立的「Claude 防护」专属节点（支持可选前置代理），并锁定为纯 TUN + 规则模式、禁用系统代理与 IPv6；节点或 TUN 未就绪时自动熔断为 `REJECT-DROP` 与 `rcode://refused`，绝不回退直连。
+- **DNS / WebRTC / QUIC 防泄露**：内置阻断客户端 DoT(`853`)/主流公共 DoH 旁路与 Claude QUIC，海外 STUN/TURN 经专属节点转发（熔断时阻断），同时保留大陆域名与国内音视频直连。
+- **macOS 启动锁与退出强杀**（可在「Claude 防护」页面开关，默认开启）：
+  - **退出前先强杀再上锁**：退出 FlClash（不含最小化到托盘）或核心 / TUN 防护中断时，在撤掉 TUN **之前**精准强杀 `Claude.app`（含 Helper 子进程）与 `claude` CLI，并锁定其可执行权限（`chmod a-x`）。即使下次开机 FlClash 未能启动，直接点击 `Claude.app` 或在终端执行 `claude` 也会被系统拒绝，从根源消除开机竞态与误点泄露。
+  - **仅经 FlClash 按钮启动 `Claude.app`**：在 **macOS 菜单栏托盘菜单** 与 **「Claude 防护」详情页** 提供「启动 Claude」按钮，仅当核心已连接、代理运行中、TUN 已激活且 Claude 防护生效时才可点击解锁并启动；退出 `Claude.app` 后自动重新上锁。`claude` CLI 则跟随防护就绪状态自动解锁与锁定。
+  - **熔断不误杀 + 系统通知告警**：仅配置熔断（如切换订阅或编辑节点时 TUN 仍在工作并由内核 `REJECT-DROP`）不会强杀已运行的客户端；当核心启动失败、运行中崩溃、TUN 授权失败或防护中断时，自动发送 macOS 原生系统通知。
+- **使用与卸载提示**：
+  - 建议在 Claude 客户端设置或「系统设置 -> 通用 -> 登录项」中关闭 Claude 自身的开机自启，统一由 FlClash 启动。
+  - 卸载 FlClash 前，在「Claude 防护」页面关闭「启动锁定与退出强杀」开关即可一键恢复 `Claude.app` 与 `claude` CLI 的可执行权限（若已直接卸载，可在终端运行 `chmod +x /Applications/Claude.app/Contents/MacOS/Claude` 手动恢复）。
+
 ## 下载
 
 从 [GitHub Releases](https://github.com/chen08209/FlClash/releases/latest) 获取最新版本，或打开

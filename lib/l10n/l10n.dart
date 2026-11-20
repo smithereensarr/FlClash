@@ -7217,6 +7217,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Google & Apple service groups'**
   String get claudeGuardRulesSectionServices;
+
+  /// No description provided for @claudeGuardLaunchClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Claude'**
+  String get claudeGuardLaunchClaude;
+
+  /// No description provided for @claudeGuardLaunchingClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'Launching Claude...'**
+  String get claudeGuardLaunchingClaude;
+
+  /// No description provided for @claudeGuardLaunchSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude app guard'**
+  String get claudeGuardLaunchSection;
+
+  /// No description provided for @claudeGuardLaunchLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch lock & force-kill on exit'**
+  String get claudeGuardLaunchLock;
+
+  /// No description provided for @claudeGuardLaunchLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Claude Desktop locked unless launched here, unlock Claude CLI only while protected, and force-kill both before exiting FlClash or when TUN protection drops. Turn off before uninstalling to restore permissions.'**
+  String get claudeGuardLaunchLockDesc;
+
+  /// No description provided for @claudeGuardLaunchHintReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection is active. Launch Claude safely from here or the menu bar.'**
+  String get claudeGuardLaunchHintReady;
+
+  /// No description provided for @claudeGuardLaunchDisabledCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core not connected'**
+  String get claudeGuardLaunchDisabledCore;
+
+  /// No description provided for @claudeGuardLaunchDisabledStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy not running'**
+  String get claudeGuardLaunchDisabledStopped;
+
+  /// No description provided for @claudeGuardLaunchAppNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude.app was not found in Applications.'**
+  String get claudeGuardLaunchAppNotFound;
+
+  /// No description provided for @claudeGuardLaunchUnlockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unlock Claude.app. Check file ownership or permissions.'**
+  String get claudeGuardLaunchUnlockFailed;
+
+  /// No description provided for @claudeGuardLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to launch Claude.'**
+  String get claudeGuardLaunchFailed;
+
+  /// No description provided for @claudeGuardNotifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'FlClash · Claude Guard'**
+  String get claudeGuardNotifyTitle;
+
+  /// No description provided for @claudeGuardNotifyKilledAndLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection interrupted. Force-killed Claude processes and locked launch permissions.'**
+  String get claudeGuardNotifyKilledAndLocked;
+
+  /// No description provided for @claudeGuardNotifyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection interrupted. Claude launch permissions have been locked.'**
+  String get claudeGuardNotifyLocked;
+
+  /// No description provided for @claudeGuardNotifyCoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Core failed to start. Claude stays locked until protection is active.'**
+  String get claudeGuardNotifyCoreFailed;
+
+  /// No description provided for @claudeGuardNotifyTunFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN authorization failed. Claude stays locked until TUN is active.'**
+  String get claudeGuardNotifyTunFailed;
+
+  /// No description provided for @claudeGuardNotifyProtectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Core or TUN protection was interrupted. Check FlClash before using Claude.'**
+  String get claudeGuardNotifyProtectionLost;
 }
 
 class _AppLocalizationsDelegate

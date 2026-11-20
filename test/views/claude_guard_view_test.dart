@@ -180,4 +180,96 @@ void main() {
 
     expect(find.text(l.claudeGuardActive), findsOneWidget);
   });
+
+  testWidgets(
+    'ClaudeGuardView macOS controls launch Claude and toggle launch lock',
+    (tester) async {
+      final host = _ViewTestMacOSHost();
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          safeModeProvider.overrideWithValue(false),
+          claudeMacOSHostProvider.overrideWithValue(host),
+          profilesProvider.overrideWith(TestProfiles.new),
+          coreHandlerProvider.overrideWithValue(
+            CoreController.scoped(fakeCore),
+          ),
+          setupActionProvider.overrideWith(() => setupAction),
+        ],
+      );
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = const Size(1200, 1000);
+
+      await pumpView(tester, const ClaudeGuardView(showMacOSControls: true));
+      final l = currentAppLocalizations;
+
+      expect(find.text(l.claudeGuardLaunchClaude), findsOneWidget);
+      expect(find.text(l.claudeGuardLaunchLock), findsOneWidget);
+      expect(find.text(l.claudeGuardLaunchDisabledCore), findsOneWidget);
+
+      await tester.tap(find.text(l.claudeGuardLaunchClaude));
+      await tester.pumpAndSettle();
+      expect(host.launchedApps, isEmpty);
+
+      container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+      container.read(runTimeProvider.notifier).value = 1000;
+      container.read(authorizedTunEnableProvider.notifier).value =
+          TunAuthorizationState.authorized;
+      container
+          .read(claudeGuardProvider.notifier)
+          .load(
+            const ClaudeGuardConfig(
+              nodeLink: 'socks5://1.2.3.4:1080',
+              parsedProxy: {
+                'name': claudeGuardNodeName,
+                'type': 'socks5',
+                'server': '1.2.3.4',
+                'port': 1080,
+              },
+            ),
+          );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l.claudeGuardLaunchHintReady), findsOneWidget);
+      await tester.tap(find.text(l.claudeGuardLaunchClaude));
+      await tester.pumpAndSettle();
+      expect(host.launchedApps, ['/Applications/Claude.app']);
+
+      await tester.tap(find.text(l.claudeGuardLaunchLock));
+      await tester.pumpAndSettle();
+      expect(container.read(claudeGuardProvider).launchLockEnabled, isFalse);
+      expect(
+        host.unlockedPaths,
+        contains('/Applications/Claude.app/Contents/MacOS/Claude'),
+      );
+    },
+  );
+}
+
+class _ViewTestMacOSHost extends NoopClaudeMacOSHost {
+  final List<String> launchedApps = <String>[];
+  final List<String> unlockedPaths = <String>[];
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<String?> findDesktopAppPath() async => '/Applications/Claude.app';
+
+  @override
+  Future<List<String>> findDesktopExecutablePaths() async => const [
+    '/Applications/Claude.app/Contents/MacOS/Claude',
+  ];
+
+  @override
+  Future<bool> unlockExecutable(String path) async {
+    unlockedPaths.add(path);
+    return true;
+  }
+
+  @override
+  Future<({bool ok, String? error})> openDesktopApp(String appPath) async {
+    launchedApps.add(appPath);
+    return (ok: true, error: null);
+  }
 }

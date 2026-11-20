@@ -3933,4 +3933,63 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get claudeGuardRulesSectionServices => 'Google・Apple サービスグループ';
+
+  @override
+  String get claudeGuardLaunchClaude => 'Claude を起動';
+
+  @override
+  String get claudeGuardLaunchingClaude => 'Claude を起動中...';
+
+  @override
+  String get claudeGuardLaunchSection => 'Claude アプリ起動ガード';
+
+  @override
+  String get claudeGuardLaunchLock => '起動ロックと終了時の強制終了';
+
+  @override
+  String get claudeGuardLaunchLockDesc =>
+      'ここ以外からの Claude デスクトップ起動をロックし、保護中のみ Claude CLI を解除します。FlClash 終了時または TUN 保護中断前に両方を強制終了して再ロックします。アンインストール前にオフにすると権限を復元します。';
+
+  @override
+  String get claudeGuardLaunchHintReady =>
+      '保護は有効です。ここまたはメニューバーから安全に Claude を起動できます。';
+
+  @override
+  String get claudeGuardLaunchDisabledCore => 'コア未接続';
+
+  @override
+  String get claudeGuardLaunchDisabledStopped => 'プロキシ未起動';
+
+  @override
+  String get claudeGuardLaunchAppNotFound =>
+      'アプリケーション内に Claude.app が見つかりませんでした。';
+
+  @override
+  String get claudeGuardLaunchUnlockFailed =>
+      'Claude.app のロックを解除できませんでした。所有者と権限を確認してください。';
+
+  @override
+  String get claudeGuardLaunchFailed => 'Claude の起動に失敗しました。';
+
+  @override
+  String get claudeGuardNotifyTitle => 'FlClash · Claude ガード';
+
+  @override
+  String get claudeGuardNotifyKilledAndLocked =>
+      '保護が中断されました。Claude プロセスを強制終了し、起動権限をロックしました。';
+
+  @override
+  String get claudeGuardNotifyLocked => '保護が中断されました。Claude の起動権限をロックしました。';
+
+  @override
+  String get claudeGuardNotifyCoreFailed =>
+      'コアの起動に失敗しました。保護が有効になるまで Claude はロックされます。';
+
+  @override
+  String get claudeGuardNotifyTunFailed =>
+      'TUN の認証に失敗しました。TUN が有効になるまで Claude はロックされます。';
+
+  @override
+  String get claudeGuardNotifyProtectionLost =>
+      'コアまたは TUN の保護が中断されました。Claude を使う前に FlClash を確認してください。';
 }

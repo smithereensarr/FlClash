@@ -60,10 +60,31 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       }
     });
     ref.listenManual(claudeGuardProvider, (prev, next) {
-      if (prev != next) {
+      if (prev == null || !prev.hasSameRoutingConfig(next)) {
         ref
             .read(setupActionProvider.notifier)
             .applyProfileDebounce(silence: true, force: true);
+      }
+    });
+    unawaited(
+      ref.read(claudeDesktopGuardProvider.notifier).initializeOnStart(),
+    );
+    ref.listenManual(claudeGuardTunProtectedProvider, (prev, next) {
+      if (prev == true && !next) {
+        unawaited(
+          ref.read(claudeDesktopGuardProvider.notifier).handleProtectionLost(),
+        );
+      } else if (next && prev != true) {
+        unawaited(
+          ref.read(claudeDesktopGuardProvider.notifier).syncLockState(),
+        );
+      }
+    });
+    ref.listenManual(claudeGuardCanLaunchProvider, (prev, next) {
+      if (prev != next) {
+        unawaited(
+          ref.read(claudeDesktopGuardProvider.notifier).syncLockState(),
+        );
       }
     });
     ref.listenManual(globalRulesProvider, (prev, next) {
@@ -201,9 +222,22 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
       return;
     }
+    final wasTunProtected = ref.read(claudeGuardTunProtectedProvider);
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     ref.read(coreStopReasonProvider.notifier).value = message;
     ref.read(setupActionProvider.notifier).onCoreLost();
+    if (!wasTunProtected) {
+      unawaited(
+        ref
+            .read(claudeDesktopGuardProvider.notifier)
+            .notifySystemAlert(
+              title: currentAppLocalizations.claudeGuardNotifyTitle,
+              body: message.isEmpty
+                  ? currentAppLocalizations.claudeGuardNotifyProtectionLost
+                  : message,
+            ),
+      );
+    }
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       dialogs.showBanner(message, level: BannerLevel.error);
     }

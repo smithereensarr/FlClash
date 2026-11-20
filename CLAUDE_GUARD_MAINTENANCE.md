@@ -64,17 +64,19 @@ git submodule update --init --recursive
 
 | 文件 | 职责 |
 | :--- | :--- |
-| `lib/features/claude_guard/claude_guard_config.dart` | 配置模型（`ClaudeGuardConfig`）、运行时状态（`ClaudeGuardRuntime`、`ClaudeGuardStatus`）、Fail-Closed 状态判定与代理标准化 |
+| `lib/features/claude_guard/claude_guard_config.dart` | 配置模型（`ClaudeGuardConfig`，含 macOS `launchLockEnabled` 开关）、运行时状态（`ClaudeGuardRuntime`、`ClaudeGuardStatus`）、Fail-Closed 状态判定与代理标准化 |
 | `lib/features/claude_guard/claude_guard_parser.dart` | 分享链接解析与校验（原生稳健解析 `socks5://` / `http://` / `https://`，其余 `vless://` / `vmess://` / `trojan://` / `ss://` / `hysteria2://` 等复用内核 `decodeShareLinks`，并统一调用内核 `validateProxies` 验证） |
 | `lib/features/claude_guard/claude_guard_rules.dart` | 全部内置 Claude 进程与域名规则、客户端 DoT(`853`)/DoH 旁路阻断、QUIC 阻断、WebRTC/STUN 防泄露规则、内置 `🌐 谷歌服务`/`🍎 苹果服务` 规则与分组构造、DNS 防泄露加固（含 `fake-ip-filter` 放行 `geosite:private`/`geosite:cn`）、订阅 IP 规则自动补 `,no-resolve`、Sniffer/TUN 加固、以及无 `MATCH` 时的兜底补全逻辑 |
-| `lib/features/claude_guard/claude_guard_provider.dart` | Riverpod 状态管理（独立持久化到 `SharedPreferences`，不侵入上游 `Config` Freezed 结构）、实时 TUN 与可用出站监听 |
-| `lib/features/claude_guard/claude_guard_view.dart` | 原生 `prism_ui` 风格的「Claude 防护」配置页、专属节点与可选前置代理表单、内置规则只读预览页 |
+| `lib/features/claude_guard/claude_macos_guard.dart` | macOS 侧进程精准识别与强杀（`Claude.app` 含 Helper 与 `claude` CLI）、可执行权限锁（`chmod a-x` / `chmod +x`）、`open -a` 拉起及 `osascript` 原生系统通知封装 |
+| `lib/features/claude_guard/claude_guard_provider.dart` | Riverpod 状态管理（独立持久化到 `SharedPreferences`，不侵入上游 `Config` Freezed 结构）、实时 TUN/可用出站监听、以及 macOS 启动管控控制器 `ClaudeDesktopGuardNotifier` |
+| `lib/features/claude_guard/claude_guard_view.dart` | 原生 `prism_ui` 风格的「Claude 防护」配置页、macOS「启动 Claude」按钮与「启动锁定与退出强杀」开关、专属节点与可选前置代理表单、内置规则只读预览页 |
 | `lib/features/claude_guard/claude_guard_card.dart` | 仪表盘「Claude 防护」状态磁贴（`ClaudeGuardTile`）、窄屏行组件与设置菜单入口 |
 | `lib/features/claude_guard/claude_guard.dart` | 模块统一导出入口 |
 | `core/guard_merge.go` | Go 侧订阅合并扩展：在 `mergeProfileBase` 阶段将 `x-claude-guard-proxies` 并入 `proxies`，将 `Claude Guard` 注入合适的 `select` 策略组（跳过自动测速组、拦截/直连优先组、过滤组、`include-all-proxies` 组及前置代理自身以防循环），追加内置 `🌐 谷歌服务` 与 `🍎 苹果服务` 策略组（若订阅中尚无同名分组），为订阅 `IP-CIDR`/`IP-CIDR6`/`GEOIP`/`IP-ASN` 规则自动补全 `,no-resolve`，并在原订阅无 `MATCH` 时追加大陆直连（如缺失）和兜底规则，最后清除所有 `x-claude-guard-*` 临时键 |
 | `core/guard_merge_test.go` | Go 侧 `applyGuardOverlay` 单元测试 |
 | `test/features/claude_guard_test.dart` | Dart 侧规则、解析器、DNS/WebRTC/DoH 加固、`,no-resolve` 补全、Fail-Closed 熔断与 `makeRealProfileTask` 单元测试 |
-| `test/views/claude_guard_view_test.dart` | 「Claude 防护」UI 页面与仪表盘磁贴组件测试 |
+| `test/features/claude_macos_guard_test.dart` | macOS 进程匹配、权限加解锁、强杀、退出/掉线守卫、CLI 同步与系统通知单元测试 |
+| `test/views/claude_guard_view_test.dart` | 「Claude 防护」UI 页面（含 macOS 启动按钮与锁开关）与仪表盘磁贴组件测试 |
 
 ---
 
@@ -91,9 +93,11 @@ git submodule update --init --recursive
 | `lib/common/preferences.dart` | 新增 `getClaudeGuardConfig()` / `saveClaudeGuardConfig()`，独立键名 `claude_guard_config` |
 | `lib/common/task.dart` | `makeRealProfileTask` 接收可选 `claudeGuard`、`hasProfileBase`、`enforceStrictRoute`；有 `claudeGuard` 时跳过 `appendSystemDns`，并在编码 YAML 前调用 `applyClaudeGuardToConfig` |
 | `lib/providers/action.dart` | 引入 `claude_guard_config.dart` 与 `claude_guard_provider.dart` 供各 `part` 使用 |
-| `lib/providers/actions/setup.dart` | 1) `_effectivePatchConfig` 强制 `mode: Mode.rule`、`ipv6: false`、桌面端按授权态启用 TUN；2) `changeMode` 锁定规则模式；3) 新增 `retryTunAuthorization()`；4) `requestAdmin` 授权失败保持 `unauthorized` 不关闭 TUN 意图；5) `getProfile` 在有/无订阅时均解析 `ClaudeGuardRuntime` 并传给 `makeRealProfileTask`（前置代理按名称填写时拉取当前配置出站名校验） |
-| `lib/providers/actions/backup.dart` | 备份 JSON 附加 `claudeGuard` 字段，全量恢复时还原并持久化 |
-| `lib/manager/core_manager.dart` | 监听 `claudeGuardProvider` 变化，触发强制防抖重新应用配置（TUN 授权变更由 `SetupAction` 内部直接收敛） |
+| `lib/providers/actions/setup.dart` | 1) `_effectivePatchConfig` 强制 `mode: Mode.rule`、`ipv6: false`、桌面端按授权态启用 TUN；2) `changeMode` 锁定规则模式；3) 新增 `retryTunAuthorization()`；4) `requestAdmin` 授权失败保持 `unauthorized` 不关闭 TUN 意图并发送 macOS 系统通知；5) `_stop` 停止代理撤 TUN 前先强杀并锁定 Claude；6) `getProfile` 在有/无订阅时均解析 `ClaudeGuardRuntime` 并传给 `makeRealProfileTask` |
+| `lib/providers/actions/core.dart` | `startCore` 启动失败时发送 macOS 系统通知；`_runRestartWorker` 重启核心前若处于 TUN 保护态先强杀并锁定 Claude |
+| `lib/providers/actions/backup.dart` | 备份 JSON 附加 `claudeGuard` 字段（含 `launchLockEnabled`），全量恢复时还原并持久化 |
+| `lib/manager/core_manager.dart` | 仅当 `claudeGuardProvider` 路由字段变更时触发重新应用配置；挂载 macOS `ClaudeDesktopGuardNotifier` 初始化、TUN 防护失守强杀上锁与崩溃系统通知 |
+| `lib/manager/tray_manager.dart` | macOS 监听 `claudeGuardCanLaunchProvider`、`coreStatusProvider` 与 `claudeGuardRuntimeProvider` 状态变化并实时刷新托盘菜单 |
 | `lib/bootstrap.dart` | 启动时强制规范化已保存配置（规则模式、禁 IPv6、禁系统代理、禁追加系统 DNS、启用 TUN/VPN + DNS 劫持），并加载 `ClaudeGuardConfig` 注入容器 |
 
 ### 3.2 纯 TUN、禁用系统代理与锁定规则模式
@@ -103,8 +107,8 @@ git submodule update --init --recursive
 | `lib/providers/state/proxies.dart` | `proxyStateProvider` 强制输出 `systemProxy: false`（系统代理永远不写入操作系统） |
 | `lib/providers/state/system.dart` | `updateParamsProvider` 强制 `mode: Mode.rule`、`ipv6: false` 与桌面有效 TUN；`trayStateProvider` 强制 `systemProxy: false`、`mode: Mode.rule`；`vpnOptionsProvider` 强制 Android `enable: !safeMode`、`systemProxy: false`、`ipv6: false`、`dnsHijacking: true` |
 | `lib/providers/actions/common.dart` | `updateMode()` 锁定为 `Mode.rule` |
-| `lib/providers/actions/system.dart` | `updateSystemProxy()` 保持关闭；`updateTun()` 不可关闭 TUN，仅在未授权时触发重试授权 |
-| `lib/common/tray.dart` | 托盘移除「系统代理」与「全局/直连」切换，仅保留规则模式与 TUN 状态项 |
+| `lib/providers/actions/system.dart` | `cleanupExitResources` 在关闭窗口与 `closeCore()` 撤 TUN **之前**调用 `prepareForAppExit()` 强杀并锁定 Claude；`updateSystemProxy()` 保持关闭；`updateTun()` 不可关闭 TUN，仅在未授权时触发重试授权 |
+| `lib/common/tray.dart` | 托盘移除「系统代理」与「全局/直连」切换，仅保留规则模式与 TUN 状态项；macOS 非 Safe Mode 下新增「启动 Claude」菜单项（未就绪时置灰并展示原因） |
 | `lib/manager/hotkey_manager.dart` & `lib/views/hotkey.dart` | 隐藏并禁用模式切换、系统代理、关闭 TUN 快捷键 |
 
 ### 3.3 UI 融合入口
@@ -157,7 +161,15 @@ git submodule update --init --recursive
 - 置顶阻断 Claude 相关域名的 `UDP/443`（QUIC），强制走标准 TCP/TLS；
 - 置顶将常见公共海外 STUN 域名（含 `stun.voip.blackberry.com`、`stun*.l.google.com`、`stun.cloudflare.com`、`stun.twilio.com` 等）及非大陆/非内网的 `stun.*`/`turn.*` 通配域名与标准 STUN/TURN 端口（UDP `3478/3479/5349/5350/19302-19309`、TCP `3478/5349/19302`）定向到 `Claude Guard`（熔断时立即切为 `REJECT-DROP`），从而**让海外 WebRTC 统一返回专属节点 IP 且 0 泄露本机宽带 IP，同时通过排除 `GEOSITE,cn` / `.cn` / `GEOIP,LAN` / `GEOIP,CN` 完整保留微信、腾讯会议、飞书、国内游戏等大陆音视频直连**。
 
-### 4.4 如何更新内置 Claude 与防护规则
+### 4.4 macOS 启动锁、退出强杀与系统通知
+
+仅在 macOS 非 Safe Mode 下生效，默认开启（可在「Claude 防护」页关闭以一键恢复所有可执行权限）：
+- **退出前零泄露窗口**：`SystemAction.cleanupExitResources` 在 `closeCore()` 撤 TUN 之前，精准按路径/进程名 `SIGKILL` 强杀 `Claude.app`（含所有 Electron Helper）与 `claude` CLI（含原生二进制及 `@anthropic-ai/claude-code` Node/Bun 进程），随后对其可执行文件执行 `chmod a-x` 上锁。最小化到托盘不触发。
+- **仅经 FlClash 按钮启动 `Claude.app`**：托盘菜单与「Claude 防护」页的「启动 Claude」按钮受 `claudeGuardCanLaunchProvider`（`CoreStatus.connected && isStart && !suspended && effectiveTun && runtime.isActive`）门控；启动后轻量监听进程，退出 `Claude.app` 即自动补锁。
+- **`claude` CLI 自动同步**：防护完全就绪时自动解锁 `claude` CLI，未就绪或配置熔断时保持锁定（但配置熔断且 TUN 仍在工作时不强杀已运行的客户端或 CLI）。
+- **防护失守与故障告警**：Core 启动失败、运行中崩溃、TUN 授权失败或 `claudeGuardTunProtectedProvider` 由真变假（如停止代理/核心崩溃）时，立即强杀并上锁（如已开启锁）并发送 macOS 原生系统通知（5 秒内同类去重）。
+
+### 4.5 如何更新内置 Claude 与防护规则
 
 所有内置规则均集中在 **`lib/features/claude_guard/claude_guard_rules.dart`**：
 - 增删 Claude 域名：修改 `claudeGuardDomainSuffixes` 或 `claudeGuardExactDomains`（路由规则与 DNS `nameserver-policy` 会自动同步更新）。
@@ -183,7 +195,10 @@ flutter analyze --no-fatal-infos
 
 # 3. 覆盖测试（Dart 侧）
 flutter test test/features/claude_guard_test.dart
+flutter test test/features/claude_macos_guard_test.dart
 flutter test test/views/claude_guard_view_test.dart
+flutter test test/common/tray_menu_test.dart
+flutter test test/providers/system_action_test.dart
 flutter test test/views/network_config_test.dart
 flutter test test/views/dashboard/network_takeover_test.dart
 flutter test test/views/dashboard/outbound_mode_test.dart
