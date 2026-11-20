@@ -1,25 +1,13 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
-
-Glyph _glyphOf(Mode mode) => switch (mode) {
-  Mode.rule => AppGlyphs.rules,
-  Mode.global => AppGlyphs.proxies,
-  Mode.direct => AppGlyphs.target,
-};
-
-void _changeMode(WidgetRef ref, Mode mode) {
-  if (ref.read(patchClashConfigProvider).mode == mode) return;
-  ref.read(setupActionProvider.notifier).changeMode(mode);
-}
 
 class OutboundModeCard extends ConsumerWidget {
   const OutboundModeCard({super.key});
@@ -28,55 +16,58 @@ class OutboundModeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(
-      patchClashConfigProvider.select((state) => state.mode),
-    );
+    final appLocalizations = context.appLocalizations;
     final tone = DashboardColors.of(context).tone;
     final style = AppTextStyle.footnote.of(context, emphasized: true);
     return DashboardCard(
-      semanticLabel: context.appLocalizations.outboundMode,
+      semanticLabel: appLocalizations.outboundMode,
       child: Column(
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.split,
-            title: context.appLocalizations.outboundMode,
+            title: appLocalizations.outboundMode,
+            trailing: [
+              GlyphIcon(
+                AppGlyphs.lock,
+                size: 16,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           DashboardConnectedGroup(
             children: [
-              for (final (index, item) in Mode.values.indexed)
-                Expanded(
-                  child: DashboardConnectedButton(
-                    selected: item == mode,
-                    first: index == 0,
-                    last: index == Mode.values.length - 1,
-                    outer: _outer,
-                    inner: 12,
-                    background: tone,
-                    semanticLabel: item.label,
-                    onTap: () => _changeMode(ref, item),
-                    builder: (foreground) => SizedBox(
-                      height: 52,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 2,
-                        children: [
-                          GlyphIcon(
-                            _glyphOf(item),
-                            size: 18,
-                            color: foreground,
-                          ),
-                          Text(
-                            item.label,
+              Expanded(
+                child: DashboardConnectedButton(
+                  selected: true,
+                  first: true,
+                  last: true,
+                  outer: _outer,
+                  inner: 12,
+                  background: tone,
+                  semanticLabel: Mode.rule.label,
+                  onTap: () {},
+                  builder: (foreground) => SizedBox(
+                    height: 52,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 8,
+                      children: [
+                        GlyphIcon(AppGlyphs.rules, size: 18, color: foreground),
+                        Flexible(
+                          child: Text(
+                            '${Mode.rule.label} · '
+                            '${appLocalizations.claudeGuardModeLocked}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: style.copyWith(color: foreground),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ],
@@ -85,8 +76,6 @@ class OutboundModeCard extends ConsumerWidget {
   }
 }
 
-/// The desktop control row's mode switch; its buttons sit as far in from the
-/// card's ends as from its edges so their corners stay concentric.
 class OutboundModeBar extends ConsumerWidget {
   const OutboundModeBar({super.key});
 
@@ -95,9 +84,6 @@ class OutboundModeBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final density = DashboardDensityScope.of(context);
-    final mode = ref.watch(
-      patchClashConfigProvider.select((state) => state.mode),
-    );
     final appLocalizations = context.appLocalizations;
     final outer = dashboardCardRadius(density) - _inset;
     final style = AppTextStyle.subheadline.of(context, emphasized: true);
@@ -131,38 +117,42 @@ class OutboundModeBar extends ConsumerWidget {
               child: DashboardConnectedGroup(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (index, item) in Mode.values.indexed)
-                    Expanded(
-                      child: DashboardConnectedButton(
-                        selected: item == mode,
-                        first: index == 0,
-                        last: index == Mode.values.length - 1,
-                        outer: outer,
-                        inner: 10,
-                        background: DashboardColors.of(context).tone,
-                        semanticLabel: item.label,
-                        onTap: () => _changeMode(ref, item),
-                        builder: (foreground) => Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          spacing: 6,
-                          children: [
-                            GlyphIcon(
-                              _glyphOf(item),
-                              size: 18,
-                              color: foreground,
+                  Expanded(
+                    child: DashboardConnectedButton(
+                      selected: true,
+                      first: true,
+                      last: true,
+                      outer: outer,
+                      inner: 10,
+                      background: DashboardColors.of(context).tone,
+                      semanticLabel: Mode.rule.label,
+                      onTap: () {},
+                      builder: (foreground) => Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 6,
+                        children: [
+                          GlyphIcon(
+                            AppGlyphs.rules,
+                            size: 18,
+                            color: foreground,
+                          ),
+                          Flexible(
+                            child: Text(
+                              Mode.rule.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: style.copyWith(color: foreground),
                             ),
-                            Flexible(
-                              child: Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: style.copyWith(color: foreground),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                          GlyphIcon(
+                            AppGlyphs.lock,
+                            size: 14,
+                            color: foreground,
+                          ),
+                        ],
                       ),
                     ),
+                  ),
                 ],
               ),
             ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_card.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -177,10 +178,10 @@ class _DesktopDashboard extends StatelessWidget {
         final switches =
             DashboardWidget.networkTakeover.platforms.contains(platform)
             ? const [
-                (1, NetworkTakeoverTile(TakeoverSwitch.systemProxy)),
+                (1, ClaudeGuardTile()),
                 (1, NetworkTakeoverTile(TakeoverSwitch.tun)),
               ]
-            : const [(2, VpnTile())];
+            : const [(1, ClaudeGuardTile()), (1, VpnTile())];
         final half = columns ~/ 2;
         final summaries = row([
           (half, const ConnectionStatsCard()),

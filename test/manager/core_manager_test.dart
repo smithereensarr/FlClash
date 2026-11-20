@@ -100,6 +100,9 @@ Future<ProviderContainer> _pumpCoreManager(
       coreHandlerProvider.overrideWithValue(
         CoreController.scoped(coreInterface),
       ),
+      authorizedTunEnableProvider.overrideWithBuild(
+        (_, _) => TunAuthorizationState.authorized,
+      ),
       ...overrides,
     ],
   );

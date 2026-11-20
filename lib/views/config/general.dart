@@ -369,19 +369,7 @@ class GeneralView extends ConsumerWidget {
   }
 
   List<Widget> _coreItems() {
-    return [
-      const HostsItem(key: ValueKey(#hosts)),
-      ConfigToggleItem(
-        key: const ValueKey(#appendSystemDns),
-        title: (l) => l.appendSystemDns,
-        selector: networkSettingProvider.select(
-          (state) => state.appendSystemDns,
-        ),
-        onChanged: (ref, value) => ref
-            .read(networkSettingProvider.notifier)
-            .update((state) => state.copyWith(appendSystemDns: value)),
-      ),
-    ];
+    return [const HostsItem(key: ValueKey(#hosts))];
   }
 
   List<Widget> _logItems() {

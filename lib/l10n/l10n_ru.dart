@@ -3950,4 +3950,168 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'Не удалось запустить службу VPN.';
+
+  @override
+  String get claudeGuard => 'Защита Claude';
+
+  @override
+  String get claudeGuardDesc =>
+      'Приоритетная маршрутизация Claude и защита от утечек DNS и WebRTC';
+
+  @override
+  String get claudeGuardActive => 'Защищено';
+
+  @override
+  String get claudeGuardBlocked => 'Заблокировано';
+
+  @override
+  String get claudeGuardActiveDesc =>
+      'Трафик Claude идёт через выделенный узел в режиме TUN с защитой от утечек DNS и WebRTC.';
+
+  @override
+  String get claudeGuardBlockedNoNode =>
+      'Выделенный узел не задан. Трафик Claude заблокирован для предотвращения утечек.';
+
+  @override
+  String get claudeGuardBlockedInvalidNode =>
+      'Некорректная ссылка выделенного узла. Трафик Claude заблокирован.';
+
+  @override
+  String get claudeGuardBlockedDialerInvalid =>
+      'Некорректная ссылка промежуточного прокси. Трафик Claude заблокирован.';
+
+  @override
+  String claudeGuardBlockedDialerMissing(Object name) {
+    return 'Промежуточный прокси «$name» не найден в активном профиле. Трафик Claude заблокирован.';
+  }
+
+  @override
+  String get claudeGuardBlockedTunInactive =>
+      'Режим TUN не активен или не авторизован. Трафик Claude заблокирован.';
+
+  @override
+  String get claudeGuardReasonNoNode => 'Узел не задан';
+
+  @override
+  String get claudeGuardReasonInvalidNode => 'Неверный узел';
+
+  @override
+  String get claudeGuardReasonDialerInvalid => 'Неверный транзит';
+
+  @override
+  String get claudeGuardReasonDialerMissing => 'Транзит не найден';
+
+  @override
+  String get claudeGuardReasonTunInactive => 'TUN не активен';
+
+  @override
+  String get claudeGuardNode => 'Выделенный узел';
+
+  @override
+  String get claudeGuardNodeLink => 'Ссылка узла';
+
+  @override
+  String get claudeGuardNodeHint =>
+      'vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http://...';
+
+  @override
+  String get claudeGuardNodeNotSet => 'Не задано (трафик Claude заблокирован)';
+
+  @override
+  String get claudeGuardDialerProxy => 'Промежуточный прокси (необязательно)';
+
+  @override
+  String get claudeGuardDialerDirect => 'Напрямую (без транзита)';
+
+  @override
+  String get claudeGuardDialerHint =>
+      'Выберите узел профиля или вставьте ссылку';
+
+  @override
+  String get claudeGuardDialerPickerTitle => 'Выбрать из текущего профиля';
+
+  @override
+  String claudeGuardDialerLinkSummary(Object summary) {
+    return 'Ссылка: $summary';
+  }
+
+  @override
+  String claudeGuardDialerOutboundSummary(Object name) {
+    return 'Выход профиля: $name';
+  }
+
+  @override
+  String get claudeGuardLinkInvalid =>
+      'Не удалось разобрать ссылку узла. Проверьте протокол и формат.';
+
+  @override
+  String get claudeGuardProtectionSummary => 'Встроенная защита';
+
+  @override
+  String get claudeGuardPinnedRules =>
+      'Закреплённые правила Claude и анти-утечки';
+
+  @override
+  String claudeGuardPinnedRulesCount(Object count) {
+    return 'Активных правил: $count';
+  }
+
+  @override
+  String get claudeGuardDnsPolicy => 'Защита DNS';
+
+  @override
+  String get claudeGuardDnsPolicyDesc =>
+      'Claude и зарубежные домены через DoH по прокси; домены Китая через локальный DoH';
+
+  @override
+  String get claudeGuardWebRtcPolicy => 'Защита WebRTC / STUN';
+
+  @override
+  String get claudeGuardWebRtcPolicyDesc =>
+      'Зарубежный STUN/TURN идёт через выделенный узел (при отказе блокируется), QUIC для Claude блокируется, звонки в Китае идут напрямую';
+
+  @override
+  String get claudeGuardFallbackPolicy => 'Резервное правило';
+
+  @override
+  String get claudeGuardFallbackPolicyDesc =>
+      'Добавляет DIRECT для Китая и MATCH на выделенный узел, если в профиле нет MATCH';
+
+  @override
+  String get claudeGuardModeLocked => 'Зафиксирован режим правил';
+
+  @override
+  String get claudeGuardTunEnforced => 'Требуется TUN';
+
+  @override
+  String get claudeGuardTunAuthorize => 'Авторизовать TUN';
+
+  @override
+  String get claudeGuardTunActiveDesc =>
+      'Системный прокси отключён; весь трафик обрабатывается через TUN.';
+
+  @override
+  String get claudeGuardTunUnauthorizedDesc =>
+      'Нажмите для авторизации TUN. До активации трафик Claude заблокирован.';
+
+  @override
+  String get claudeGuardSaveAndApply => 'Сохранено и применено';
+
+  @override
+  String get claudeGuardClear => 'Очистить';
+
+  @override
+  String get claudeGuardRulesSectionClaude =>
+      'Приоритетная маршрутизация Claude';
+
+  @override
+  String get claudeGuardRulesSectionAntiLeak => 'Защита WebRTC и QUIC';
+
+  @override
+  String get claudeGuardRulesSectionFallback =>
+      'Автоматический MATCH (если отсутствует)';
+
+  @override
+  String get claudeGuardRulesSectionServices =>
+      'Группы сервисов Google и Apple';
 }

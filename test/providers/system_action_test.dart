@@ -3,9 +3,11 @@ import 'dart:ui' show Brightness, Color;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -308,28 +310,38 @@ void main() {
 
   group('SystemAction setting toggles', () {
     late ProviderContainer container;
+    late _TunRetryRecordingSetupAction setupAction;
 
     setUp(() {
-      container = ProviderContainer();
+      setupAction = _TunRetryRecordingSetupAction();
+      container = ProviderContainer(
+        overrides: [setupActionProvider.overrideWith(() => setupAction)],
+      );
       globalState.container = container;
     });
 
     tearDown(() => container.dispose());
 
-    test('updateTun flips the patched Core tun flag', () {
-      final before = container.read(patchClashConfigProvider).tun.enable;
-
+    test('updateTun retries authorization only while unauthorized', () {
       container.read(systemActionProvider.notifier).updateTun();
+      expect(setupAction.retryCalls, 1);
 
-      expect(container.read(patchClashConfigProvider).tun.enable, !before);
+      container.read(authorizedTunEnableProvider.notifier).value =
+          TunAuthorizationState.authorized;
+      container.read(systemActionProvider.notifier).updateTun();
+      expect(setupAction.retryCalls, 1);
     });
 
-    test('updateSystemProxy flips the system proxy flag', () {
-      final before = container.read(networkSettingProvider).systemProxy;
+    test('updateSystemProxy keeps system proxy disabled', () {
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: true));
 
       container.read(systemActionProvider.notifier).updateSystemProxy();
+      expect(container.read(networkSettingProvider).systemProxy, isFalse);
 
-      expect(container.read(networkSettingProvider).systemProxy, !before);
+      container.read(systemActionProvider.notifier).updateSystemProxy();
+      expect(container.read(networkSettingProvider).systemProxy, isFalse);
     });
 
     test('updateAutoLaunch flips the auto launch flag', () {
@@ -340,4 +352,13 @@ void main() {
       expect(container.read(appSettingProvider).autoLaunch, !before);
     });
   });
+}
+
+class _TunRetryRecordingSetupAction extends SetupAction {
+  int retryCalls = 0;
+
+  @override
+  Future<void> retryTunAuthorization() async {
+    retryCalls++;
+  }
 }

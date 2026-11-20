@@ -112,24 +112,19 @@ void main() {
     return trail;
   }
 
-  testWidgets('arrow right walks every mode and leaves the card', (
+  testWidgets('arrow right steps across the locked mode card and leaves', (
     tester,
   ) async {
     await pumpDashboard(tester);
     await focusNeighbor(tester, 'left');
 
-    final trail = await walk(tester, LogicalKeyboardKey.arrowRight, steps: 4);
+    final trail = await walk(tester, LogicalKeyboardKey.arrowRight, steps: 2);
 
-    expect(
-      trail,
-      <String>['Rule', 'Global', 'Direct', 'right'],
-      reason:
-          'arrow right should step through the modes, the selected one '
-          'included, without the card itself taking a turn, got $trail',
-    );
+    expect(trail.first, contains('Rule'));
+    expect(trail.last, 'right');
   });
 
-  testWidgets('arrow down enters a mode button and leaves through it', (
+  testWidgets('arrow down enters the locked mode badge and leaves through it', (
     tester,
   ) async {
     await pumpDashboard(tester);
@@ -137,11 +132,7 @@ void main() {
 
     final trail = await walk(tester, LogicalKeyboardKey.arrowDown, steps: 2);
 
-    expect(
-      trail.first,
-      anyOf('Rule', 'Global', 'Direct'),
-      reason: 'arrow down should land on a mode button, got $trail',
-    );
+    expect(trail.first, contains('Rule'));
     expect(trail.last, 'below');
   });
 
@@ -170,19 +161,19 @@ void main() {
     );
   });
 
-  testWidgets('activating a mode button selects it', (tester) async {
+  testWidgets('activating the locked mode badge keeps rule mode', (
+    tester,
+  ) async {
     await pumpDashboard(tester);
     await focusNeighbor(tester, 'left');
 
-    for (var i = 0; i < 6 && focusedLabel() != 'Global'; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-    }
-    expect(focusedLabel(), 'Global');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(focusedLabel(), contains('Rule'));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
 
-    expect(container.read(patchClashConfigProvider).mode, Mode.global);
+    expect(container.read(patchClashConfigProvider).mode, Mode.rule);
   });
 }

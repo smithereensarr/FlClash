@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_card.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_provider.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -26,9 +30,6 @@ const _RowMetrics _cardRowMetrics = (
   subtitle: true,
 );
 
-/// A tile's icon and switch sit as far in from its ends as from its edges, so
-/// a full pill keeps both concentric with its corners. Without the icon, the
-/// title lines up with the content of the cards above and below.
 _RowMetrics _tileMetricsOf(DashboardDensity density) => density.isCompact
     ? (
         padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
@@ -45,73 +46,83 @@ _RowMetrics _tileMetricsOf(DashboardDensity density) => density.isCompact
         subtitle: true,
       );
 
-enum TakeoverSwitch { systemProxy, tun }
+enum TakeoverSwitch { tun }
 
-class _TakeoverRow extends ConsumerWidget {
-  const _TakeoverRow({
-    required this.kind,
-    required this.metrics,
-    required this.showIcon,
-    this.color,
-  });
+class _TunStatusRow extends ConsumerWidget {
+  const _TunStatusRow({required this.metrics, this.color});
 
-  final TakeoverSwitch kind;
   final _RowMetrics metrics;
-  final bool showIcon;
   final Color? color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final systemProxy = kind == TakeoverSwitch.systemProxy;
-    final title = _titleOf(context, kind);
-    final value = systemProxy
-        ? ref.watch(networkSettingProvider.select((state) => state.systemProxy))
-        : ref.watch(
-            patchClashConfigProvider.select((state) => state.tun.enable),
-          );
-    final on = systemProxy
-        ? appLocalizations.portValue(
-            ref.watch(
-              patchClashConfigProvider.select((state) => state.mixedPort),
-            ),
-          )
-        : appLocalizations.enabled;
-    void change(bool value) => systemProxy
-        ? ref
-              .read(networkSettingProvider.notifier)
-              .update((state) => state.copyWith(systemProxy: value))
-        : ref
-              .read(patchClashConfigProvider.notifier)
-              .update((state) => state.copyWith.tun(enable: value));
-    return DashboardSwitchRow(
-      glyph: systemProxy ? AppGlyphs.shuffle : AppGlyphs.vpn,
-      title: title,
-      subtitle: metrics.subtitle
-          ? value
-                ? on
-                : appLocalizations.disabled
-          : null,
-      value: value,
-      iconSize: metrics.icon,
-      padding: showIcon
-          ? metrics.padding
-          : metrics.padding.copyWith(left: metrics.titleStart),
+    final colorScheme = context.colorScheme;
+    final active = ref.watch(claudeGuardEffectiveTunProvider);
+    final glyphSize = metrics.icon * 0.5;
+    return DashboardBlock(
       radius: metrics.radius,
       color: color,
-      showIcon: showIcon,
-      onTap: () => change(!value),
-      onChanged: change,
+      padding: metrics.padding,
+      semanticLabel: appLocalizations.tun,
+      onTap: active
+          ? null
+          : () {
+              unawaited(
+                ref.read(setupActionProvider.notifier).retryTunAuthorization(),
+              );
+            },
+      child: Row(
+        spacing: 10,
+        children: [
+          ShapeBadge(
+            shape: active ? MaterialShapes.cookie6Sided : MaterialShapes.circle,
+            color: active ? colorScheme.primary : colorScheme.errorContainer,
+            size: metrics.icon,
+            child: GlyphIcon(
+              AppGlyphs.vpn,
+              size: glyphSize,
+              color: active
+                  ? colorScheme.onPrimary
+                  : colorScheme.onErrorContainer,
+            ),
+          ),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appLocalizations.tun,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DashboardText.rowTitle(context),
+                ),
+                if (metrics.subtitle)
+                  Text(
+                    active
+                        ? appLocalizations.claudeGuardTunEnforced
+                        : appLocalizations.claudeGuardTunAuthorize,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DashboardText.label(
+                      context,
+                    ).copyWith(color: active ? null : colorScheme.error),
+                  ),
+              ],
+            ),
+          ),
+          GlyphIcon(
+            active ? AppGlyphs.lock : AppGlyphs.chevronForward,
+            size: 16,
+            color: active ? colorScheme.onSurfaceVariant : colorScheme.error,
+          ),
+        ],
+      ),
     );
   }
 }
 
-String _titleOf(BuildContext context, TakeoverSwitch kind) => switch (kind) {
-  TakeoverSwitch.systemProxy => context.appLocalizations.systemProxy,
-  TakeoverSwitch.tun => context.appLocalizations.tun,
-};
-
-/// Both switches in one card, for the card list of a narrow window.
 class NetworkTakeoverCard extends StatelessWidget {
   const NetworkTakeoverCard({super.key});
 
@@ -126,34 +137,21 @@ class NetworkTakeoverCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DashboardCardHeader(
-            glyph: AppGlyphs.shuffle,
+            glyph: AppGlyphs.vpn,
             title: appLocalizations.networkTakeover,
           ),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final showIcon = DashboardSwitchRow.iconFits(
-                context,
-                width: constraints.maxWidth,
-                iconSize: metrics.icon,
+          Column(
+            spacing: 8,
+            children: [
+              ClaudeGuardDashboardRow(
                 padding: metrics.padding,
-                titles: [
-                  for (final kind in TakeoverSwitch.values)
-                    _titleOf(context, kind),
-                ],
-              );
-              return Column(
-                spacing: 8,
-                children: [
-                  for (final kind in TakeoverSwitch.values)
-                    _TakeoverRow(
-                      kind: kind,
-                      metrics: metrics,
-                      showIcon: showIcon,
-                    ),
-                ],
-              );
-            },
+                radius: metrics.radius,
+                iconSize: metrics.icon,
+                showSubtitle: metrics.subtitle,
+              ),
+              const _TunStatusRow(metrics: metrics),
+            ],
           ),
         ],
       ),
@@ -161,7 +159,6 @@ class NetworkTakeoverCard extends StatelessWidget {
   }
 }
 
-/// One switch as a card of its own, in the desktop's control row.
 class NetworkTakeoverTile extends StatelessWidget {
   const NetworkTakeoverTile(this.kind, {super.key});
 
@@ -172,58 +169,75 @@ class NetworkTakeoverTile extends StatelessWidget {
     final metrics = _tileMetricsOf(DashboardDensityScope.of(context));
     return DashboardCard(
       padding: EdgeInsets.zero,
-      child: LayoutBuilder(
-        builder: (context, constraints) => _TakeoverRow(
-          kind: kind,
-          metrics: metrics,
-          color: Colors.transparent,
-          showIcon: DashboardSwitchRow.iconFits(
-            context,
-            width: constraints.maxWidth,
-            iconSize: metrics.icon,
-            padding: metrics.padding,
-            titles: [
-              for (final kind in TakeoverSwitch.values) _titleOf(context, kind),
-            ],
-          ),
-        ),
-      ),
+      child: _TunStatusRow(metrics: metrics, color: Colors.transparent),
     );
   }
 }
 
-void _setVpn(WidgetRef ref, bool value) => ref
-    .read(vpnSettingProvider.notifier)
-    .update((state) => state.copyWith(enable: value));
-
-/// The VPN switch in the grid's control row, in place of the takeover tiles.
 class VpnTile extends ConsumerWidget {
   const VpnTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
     final metrics = _tileMetricsOf(DashboardDensityScope.of(context));
-    final enabled = ref.watch(
-      vpnSettingProvider.select((state) => state.enable),
-    );
+    final enabled = !ref.watch(safeModeProvider);
+    final glyphSize = metrics.icon * 0.5;
     return DashboardCard(
       padding: EdgeInsets.zero,
-      child: DashboardSwitchRow(
-        glyph: AppGlyphs.vpn,
-        title: 'VPN',
-        subtitle: metrics.subtitle
-            ? enabled
-                  ? appLocalizations.enabled
-                  : appLocalizations.disabled
-            : null,
-        value: enabled,
-        iconSize: metrics.icon,
-        padding: metrics.padding,
+      child: DashboardBlock(
         radius: metrics.radius,
         color: Colors.transparent,
-        onTap: () => _setVpn(ref, !enabled),
-        onChanged: (value) => _setVpn(ref, value),
+        padding: metrics.padding,
+        semanticLabel: 'VPN',
+        child: Row(
+          spacing: 10,
+          children: [
+            ShapeBadge(
+              shape: enabled
+                  ? MaterialShapes.cookie6Sided
+                  : MaterialShapes.circle,
+              color: enabled ? colorScheme.primary : colorScheme.errorContainer,
+              size: metrics.icon,
+              child: GlyphIcon(
+                AppGlyphs.vpn,
+                size: glyphSize,
+                color: enabled
+                    ? colorScheme.onPrimary
+                    : colorScheme.onErrorContainer,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'VPN',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DashboardText.rowTitle(context),
+                  ),
+                  if (metrics.subtitle)
+                    Text(
+                      enabled
+                          ? appLocalizations.claudeGuardTunEnforced
+                          : appLocalizations.disabled,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardText.label(context),
+                    ),
+                ],
+              ),
+            ),
+            GlyphIcon(
+              AppGlyphs.lock,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -239,16 +253,12 @@ class VpnCard extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final colors = DashboardColors.of(context);
-    final enabled = ref.watch(
-      vpnSettingProvider.select((state) => state.enable),
-    );
-    void change(bool value) => _setVpn(ref, value);
+    final enabled = !ref.watch(safeModeProvider);
     return DashboardCard(
       semanticLabel: 'VPN',
       padding: dashboardCardPadding(
         DashboardDensityScope.of(context),
       ).copyWith(top: 16, bottom: 16),
-      onTap: () => change(!enabled),
       child: Row(
         spacing: 14,
         children: [
@@ -276,7 +286,7 @@ class VpnCard extends ConsumerWidget {
                 ),
                 Text(
                   enabled
-                      ? appLocalizations.enabled
+                      ? appLocalizations.claudeGuardTunEnforced
                       : appLocalizations.disabled,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -287,10 +297,10 @@ class VpnCard extends ConsumerWidget {
               ],
             ),
           ),
-          DashboardSwitch(
-            value: enabled,
-            semanticLabel: 'VPN',
-            onChanged: change,
+          GlyphIcon(
+            AppGlyphs.lock,
+            size: 18,
+            color: colorScheme.onSurfaceVariant,
           ),
         ],
       ),

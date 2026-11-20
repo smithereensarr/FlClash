@@ -71,20 +71,20 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update(
           (state) => state.copyWith(
-            ipv6: true,
-            generalOverrideKeys: {GeneralOverrideKey.ipv6},
+            tcpConcurrent: true,
+            generalOverrideKeys: {GeneralOverrideKey.tcpConcurrent},
           ),
         );
     await pumpGeneralView(tester);
     final l = currentAppLocalizations;
-    expect(find.text('IPv6'), findsOneWidget);
-    expect(find.textContaining(l.ipv6Desc), findsOneWidget);
+    expect(find.text(l.tcpConcurrent), findsOneWidget);
 
     await tester.tap(find.byTooltip(l.remove));
     await tester.pumpAndSettle();
 
     expect(config().generalOverrideKeys, isEmpty);
-    expect(config().ipv6, defaultClashConfig.ipv6);
+    expect(config().tcpConcurrent, defaultClashConfig.tcpConcurrent);
+    expect(find.text(l.tcpConcurrent), findsNothing);
     expect(find.text('IPv6'), findsNothing);
   });
 

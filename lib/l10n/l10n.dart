@@ -6941,6 +6941,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The VPN service could not start.'**
   String get vpnServiceStartFailed;
+
+  /// No description provided for @claudeGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Guard'**
+  String get claudeGuard;
+
+  /// No description provided for @claudeGuardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Dedicated Claude routing, DNS and WebRTC anti-leak protection'**
+  String get claudeGuardDesc;
+
+  /// No description provided for @claudeGuardActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected'**
+  String get claudeGuardActive;
+
+  /// No description provided for @claudeGuardBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get claudeGuardBlocked;
+
+  /// No description provided for @claudeGuardActiveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude traffic is routed via the dedicated node under TUN mode with DNS and WebRTC leak protection active.'**
+  String get claudeGuardActiveDesc;
+
+  /// No description provided for @claudeGuardBlockedNoNode.
+  ///
+  /// In en, this message translates to:
+  /// **'No dedicated node configured. Claude traffic is blocked to prevent direct leaks.'**
+  String get claudeGuardBlockedNoNode;
+
+  /// No description provided for @claudeGuardBlockedInvalidNode.
+  ///
+  /// In en, this message translates to:
+  /// **'The dedicated node link is invalid. Claude traffic is blocked.'**
+  String get claudeGuardBlockedInvalidNode;
+
+  /// No description provided for @claudeGuardBlockedDialerInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The relay proxy link is invalid. Claude traffic is blocked.'**
+  String get claudeGuardBlockedDialerInvalid;
+
+  /// No description provided for @claudeGuardBlockedDialerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay proxy \"{name}\" was not found in the active profile. Claude traffic is blocked.'**
+  String claudeGuardBlockedDialerMissing(Object name);
+
+  /// No description provided for @claudeGuardBlockedTunInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN mode is not active or not authorized. Claude traffic is blocked to prevent leaks.'**
+  String get claudeGuardBlockedTunInactive;
+
+  /// No description provided for @claudeGuardReasonNoNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node not set'**
+  String get claudeGuardReasonNoNode;
+
+  /// No description provided for @claudeGuardReasonInvalidNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid node'**
+  String get claudeGuardReasonInvalidNode;
+
+  /// No description provided for @claudeGuardReasonDialerInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid relay'**
+  String get claudeGuardReasonDialerInvalid;
+
+  /// No description provided for @claudeGuardReasonDialerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay missing'**
+  String get claudeGuardReasonDialerMissing;
+
+  /// No description provided for @claudeGuardReasonTunInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN not active'**
+  String get claudeGuardReasonTunInactive;
+
+  /// No description provided for @claudeGuardNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dedicated node'**
+  String get claudeGuardNode;
+
+  /// No description provided for @claudeGuardNodeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Node share link'**
+  String get claudeGuardNodeLink;
+
+  /// No description provided for @claudeGuardNodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http://...'**
+  String get claudeGuardNodeHint;
+
+  /// No description provided for @claudeGuardNodeNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured (Claude traffic blocked)'**
+  String get claudeGuardNodeNotSet;
+
+  /// No description provided for @claudeGuardDialerProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay proxy (optional)'**
+  String get claudeGuardDialerProxy;
+
+  /// No description provided for @claudeGuardDialerDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct (no relay)'**
+  String get claudeGuardDialerDirect;
+
+  /// No description provided for @claudeGuardDialerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an outbound or paste a share link'**
+  String get claudeGuardDialerHint;
+
+  /// No description provided for @claudeGuardDialerPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from current profile'**
+  String get claudeGuardDialerPickerTitle;
+
+  /// No description provided for @claudeGuardDialerLinkSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Link: {summary}'**
+  String claudeGuardDialerLinkSummary(Object summary);
+
+  /// No description provided for @claudeGuardDialerOutboundSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile outbound: {name}'**
+  String claudeGuardDialerOutboundSummary(Object name);
+
+  /// No description provided for @claudeGuardLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not parse this node link. Check the protocol and format.'**
+  String get claudeGuardLinkInvalid;
+
+  /// No description provided for @claudeGuardProtectionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in protections'**
+  String get claudeGuardProtectionSummary;
+
+  /// No description provided for @claudeGuardPinnedRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned Claude & anti-leak rules'**
+  String get claudeGuardPinnedRules;
+
+  /// No description provided for @claudeGuardPinnedRulesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active rules'**
+  String claudeGuardPinnedRulesCount(Object count);
+
+  /// No description provided for @claudeGuardDnsPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS anti-leak'**
+  String get claudeGuardDnsPolicy;
+
+  /// No description provided for @claudeGuardDnsPolicyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude and overseas domains use encrypted proxy DoH; China domains use domestic DoH'**
+  String get claudeGuardDnsPolicyDesc;
+
+  /// No description provided for @claudeGuardWebRtcPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'WebRTC / STUN protection'**
+  String get claudeGuardWebRtcPolicy;
+
+  /// No description provided for @claudeGuardWebRtcPolicyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Route overseas STUN/TURN via the dedicated node (blocked on fail-closed), block Claude QUIC, keep Mainland calls direct'**
+  String get claudeGuardWebRtcPolicyDesc;
+
+  /// No description provided for @claudeGuardFallbackPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Fallback rule'**
+  String get claudeGuardFallbackPolicy;
+
+  /// No description provided for @claudeGuardFallbackPolicyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Appends China direct and dedicated node MATCH when profile has no MATCH'**
+  String get claudeGuardFallbackPolicyDesc;
+
+  /// No description provided for @claudeGuardModeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked to Rule mode'**
+  String get claudeGuardModeLocked;
+
+  /// No description provided for @claudeGuardTunEnforced.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN required'**
+  String get claudeGuardTunEnforced;
+
+  /// No description provided for @claudeGuardTunAuthorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize TUN'**
+  String get claudeGuardTunAuthorize;
+
+  /// No description provided for @claudeGuardTunActiveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'System proxy is disabled; all traffic is handled by TUN.'**
+  String get claudeGuardTunActiveDesc;
+
+  /// No description provided for @claudeGuardTunUnauthorizedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to authorize TUN. Claude traffic stays blocked until TUN is active.'**
+  String get claudeGuardTunUnauthorizedDesc;
+
+  /// No description provided for @claudeGuardSaveAndApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and applied'**
+  String get claudeGuardSaveAndApply;
+
+  /// No description provided for @claudeGuardClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get claudeGuardClear;
+
+  /// No description provided for @claudeGuardRulesSectionClaude.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude routing (top priority)'**
+  String get claudeGuardRulesSectionClaude;
+
+  /// No description provided for @claudeGuardRulesSectionAntiLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'WebRTC & QUIC anti-leak'**
+  String get claudeGuardRulesSectionAntiLeak;
+
+  /// No description provided for @claudeGuardRulesSectionFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplemented fallback (when no MATCH)'**
+  String get claudeGuardRulesSectionFallback;
+
+  /// No description provided for @claudeGuardRulesSectionServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Google & Apple service groups'**
+  String get claudeGuardRulesSectionServices;
 }
 
 class _AppLocalizationsDelegate

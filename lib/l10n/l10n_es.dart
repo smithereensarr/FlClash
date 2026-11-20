@@ -3998,4 +3998,167 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'No se pudo iniciar el servicio VPN.';
+
+  @override
+  String get claudeGuard => 'Protección Claude';
+
+  @override
+  String get claudeGuardDesc =>
+      'Enrutamiento prioritario de Claude y protección antifugas DNS y WebRTC';
+
+  @override
+  String get claudeGuardActive => 'Protegido';
+
+  @override
+  String get claudeGuardBlocked => 'Bloqueado';
+
+  @override
+  String get claudeGuardActiveDesc =>
+      'El tráfico de Claude pasa por el nodo dedicado en modo TUN con protección antifugas DNS y WebRTC.';
+
+  @override
+  String get claudeGuardBlockedNoNode =>
+      'No hay nodo dedicado configurado. El tráfico de Claude está bloqueado para evitar fugas.';
+
+  @override
+  String get claudeGuardBlockedInvalidNode =>
+      'El enlace del nodo dedicado no es válido. El tráfico de Claude está bloqueado.';
+
+  @override
+  String get claudeGuardBlockedDialerInvalid =>
+      'El enlace del proxy previo no es válido. El tráfico de Claude está bloqueado.';
+
+  @override
+  String claudeGuardBlockedDialerMissing(Object name) {
+    return 'No se encontró el proxy previo «$name» en el perfil activo. El tráfico de Claude está bloqueado.';
+  }
+
+  @override
+  String get claudeGuardBlockedTunInactive =>
+      'El modo TUN no está activo ni autorizado. El tráfico de Claude está bloqueado.';
+
+  @override
+  String get claudeGuardReasonNoNode => 'Sin nodo';
+
+  @override
+  String get claudeGuardReasonInvalidNode => 'Nodo inválido';
+
+  @override
+  String get claudeGuardReasonDialerInvalid => 'Proxy previo inválido';
+
+  @override
+  String get claudeGuardReasonDialerMissing => 'Falta proxy previo';
+
+  @override
+  String get claudeGuardReasonTunInactive => 'TUN inactivo';
+
+  @override
+  String get claudeGuardNode => 'Nodo dedicado';
+
+  @override
+  String get claudeGuardNodeLink => 'Enlace del nodo';
+
+  @override
+  String get claudeGuardNodeHint =>
+      'vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http://...';
+
+  @override
+  String get claudeGuardNodeNotSet =>
+      'Sin configurar (tráfico de Claude bloqueado)';
+
+  @override
+  String get claudeGuardDialerProxy => 'Proxy previo (opcional)';
+
+  @override
+  String get claudeGuardDialerDirect => 'Directo (sin proxy previo)';
+
+  @override
+  String get claudeGuardDialerHint =>
+      'Elige una salida del perfil o pega un enlace';
+
+  @override
+  String get claudeGuardDialerPickerTitle => 'Elegir del perfil actual';
+
+  @override
+  String claudeGuardDialerLinkSummary(Object summary) {
+    return 'Enlace: $summary';
+  }
+
+  @override
+  String claudeGuardDialerOutboundSummary(Object name) {
+    return 'Salida del perfil: $name';
+  }
+
+  @override
+  String get claudeGuardLinkInvalid =>
+      'No se pudo analizar este enlace de nodo. Comprueba el protocolo y el formato.';
+
+  @override
+  String get claudeGuardProtectionSummary => 'Protecciones integradas';
+
+  @override
+  String get claudeGuardPinnedRules => 'Reglas fijadas de Claude y antifugas';
+
+  @override
+  String claudeGuardPinnedRulesCount(Object count) {
+    return '$count reglas activas';
+  }
+
+  @override
+  String get claudeGuardDnsPolicy => 'Antifugas DNS';
+
+  @override
+  String get claudeGuardDnsPolicyDesc =>
+      'Claude y extranjero por DoH cifrado vía proxy; China por DoH nacional';
+
+  @override
+  String get claudeGuardWebRtcPolicy => 'Protección WebRTC / STUN';
+
+  @override
+  String get claudeGuardWebRtcPolicyDesc =>
+      'Enruta STUN/TURN del extranjero por el nodo dedicado (bloqueado en fallo cerrado), bloquea QUIC de Claude y mantiene directas las llamadas locales';
+
+  @override
+  String get claudeGuardFallbackPolicy => 'Regla de respaldo';
+
+  @override
+  String get claudeGuardFallbackPolicyDesc =>
+      'Añade China directo y MATCH al nodo dedicado cuando el perfil no tiene MATCH';
+
+  @override
+  String get claudeGuardModeLocked => 'Bloqueado en modo Reglas';
+
+  @override
+  String get claudeGuardTunEnforced => 'TUN obligatorio';
+
+  @override
+  String get claudeGuardTunAuthorize => 'Autorizar TUN';
+
+  @override
+  String get claudeGuardTunActiveDesc =>
+      'El proxy del sistema está desactivado; todo el tráfico pasa por TUN.';
+
+  @override
+  String get claudeGuardTunUnauthorizedDesc =>
+      'Toca para autorizar TUN. El tráfico de Claude seguirá bloqueado hasta activarlo.';
+
+  @override
+  String get claudeGuardSaveAndApply => 'Guardado y aplicado';
+
+  @override
+  String get claudeGuardClear => 'Limpiar';
+
+  @override
+  String get claudeGuardRulesSectionClaude =>
+      'Enrutamiento de Claude (prioridad máxima)';
+
+  @override
+  String get claudeGuardRulesSectionAntiLeak => 'Antifugas WebRTC y QUIC';
+
+  @override
+  String get claudeGuardRulesSectionFallback => 'Respaldo añadido (sin MATCH)';
+
+  @override
+  String get claudeGuardRulesSectionServices =>
+      'Grupos de servicios de Google y Apple';
 }

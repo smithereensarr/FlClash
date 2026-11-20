@@ -10,6 +10,7 @@ import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_provider.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -101,11 +102,31 @@ class Bootstrap {
       config = config.copyWith(currentProfileId: null);
       await preferences.saveConfig(config);
     }
-    final patchClashConfig = config.patchClashConfig.ensureControllerSecret();
-    if (patchClashConfig != config.patchClashConfig) {
-      config = config.copyWith(patchClashConfig: patchClashConfig);
+    final patchClashConfig = config.patchClashConfig
+        .ensureControllerSecret()
+        .copyWith(
+          mode: Mode.rule,
+          ipv6: false,
+          tun: config.patchClashConfig.tun.copyWith(enable: !system.isAndroid),
+        );
+    final enforcedConfig = config.copyWith(
+      patchClashConfig: patchClashConfig,
+      networkProps: config.networkProps.copyWith(
+        systemProxy: false,
+        appendSystemDns: false,
+      ),
+      vpnProps: config.vpnProps.copyWith(
+        enable: true,
+        systemProxy: false,
+        ipv6: false,
+        dnsHijacking: true,
+      ),
+    );
+    if (enforcedConfig != config) {
+      config = enforcedConfig;
       await preferences.saveConfig(config);
     }
+    final claudeGuardConfig = await preferences.getClaudeGuardConfig();
     final appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
@@ -119,7 +140,13 @@ class Bootstrap {
     final appStateOverrides = buildAppStateOverrides(appState);
     final configOverrides = buildConfigOverrides(config);
     final container = ProviderContainer(
-      overrides: [...appStateOverrides, ...configOverrides],
+      overrides: [
+        ...appStateOverrides,
+        ...configOverrides,
+        claudeGuardProvider.overrideWith(
+          () => ClaudeGuardNotifier(claudeGuardConfig),
+        ),
+      ],
     );
     globalState.container = container;
     container

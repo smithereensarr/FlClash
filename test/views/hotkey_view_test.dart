@@ -137,10 +137,23 @@ void main() {
       );
       await _pumpView(tester, container);
 
-      for (final action in HotAction.values) {
+      const enabledActions = [
+        HotAction.view,
+        HotAction.start,
+        HotAction.exit,
+        HotAction.copyEnv,
+        HotAction.delayTest,
+        HotAction.updateProfiles,
+      ];
+      for (final action in enabledActions) {
         await tester.scrollUntilVisible(find.text(action.label), 100);
         expect(find.text(action.label), findsOne, reason: action.name);
       }
+      expect(find.text(HotAction.proxy.label), findsNothing);
+      expect(find.text(HotAction.tun.label), findsNothing);
+      expect(find.text(HotAction.mode.label), findsNothing);
+      expect(find.text(HotAction.globalMode.label), findsNothing);
+      expect(find.text(HotAction.directMode.label), findsNothing);
       expect(
         find.text(currentAppLocalizations.hotkeyNotSet),
         findsAtLeastNWidgets(1),

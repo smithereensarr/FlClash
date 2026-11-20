@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mitm_module.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_config.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_rules.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -154,11 +156,30 @@ Map<String, dynamic> inboundConfigOf(
   'skip-auth-prefixes': const <String>[],
 };
 
-Future<RealProfile> makeRealProfileTask(MakeRealProfileState data) async {
-  return compute<MakeRealProfileState, RealProfile>(_makeRealProfileTask, data);
+typedef _RealProfileArgs = ({
+  MakeRealProfileState state,
+  ClaudeGuardRuntime? claudeGuard,
+  bool hasProfileBase,
+  bool enforceStrictRoute,
+});
+
+Future<RealProfile> makeRealProfileTask(
+  MakeRealProfileState data, {
+  ClaudeGuardRuntime? claudeGuard,
+  bool hasProfileBase = false,
+  bool enforceStrictRoute = false,
+}) async {
+  return compute<_RealProfileArgs, RealProfile>(_makeRealProfileTask, (
+    state: data,
+    claudeGuard: claudeGuard,
+    hasProfileBase: hasProfileBase,
+    enforceStrictRoute: enforceStrictRoute,
+  ));
 }
 
-Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
+Future<RealProfile> _makeRealProfileTask(_RealProfileArgs args) async {
+  final data = args.state;
+  final claudeGuard = args.claudeGuard;
   final rawConfig = Map.from(data.rawConfig);
   final realPatchConfig = data.realPatchConfig;
   final profilesPath = data.profilesPath;
@@ -365,7 +386,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
         : <String, dynamic>{};
     rawConfig['ntp'] = {...rawNtp, ...ntpOverride};
   }
-  if (appendSystemDns) {
+  if (appendSystemDns && claudeGuard == null) {
     final List<String> nameserver = List<String>.from(
       rawConfig['dns']['nameserver'] ?? [],
     );
@@ -429,6 +450,14 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
           ),
         );
   rawConfig['rules'] = [...mitmRules, ...rules];
+  if (claudeGuard != null) {
+    applyClaudeGuardToConfig(
+      rawConfig,
+      runtime: claudeGuard,
+      hasProfileBase: args.hasProfileBase,
+      enforceStrictRoute: args.enforceStrictRoute,
+    );
+  }
   final yaml = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
   return (yaml: yaml, md5: yaml.toMd5(), counts: configCountsOf(rawConfig));
 }

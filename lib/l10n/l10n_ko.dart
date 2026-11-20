@@ -3852,4 +3852,160 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'VPN 서비스를 시작하지 못했습니다.';
+
+  @override
+  String get claudeGuard => 'Claude 가드';
+
+  @override
+  String get claudeGuardDesc => 'Claude 전용 우선 라우팅 및 DNS·WebRTC 유출 방지';
+
+  @override
+  String get claudeGuardActive => '보호 중';
+
+  @override
+  String get claudeGuardBlocked => '차단됨';
+
+  @override
+  String get claudeGuardActiveDesc =>
+      'Claude 트래픽은 TUN 모드에서 전용 노드로 전달되며 DNS 및 WebRTC 유출 방지가 활성화되어 있습니다.';
+
+  @override
+  String get claudeGuardBlockedNoNode =>
+      '전용 노드가 설정되지 않아 직접 연결 유출을 막기 위해 Claude 트래픽이 차단되었습니다.';
+
+  @override
+  String get claudeGuardBlockedInvalidNode =>
+      '전용 노드 링크가 올바르지 않아 Claude 트래픽이 차단되었습니다.';
+
+  @override
+  String get claudeGuardBlockedDialerInvalid =>
+      '경유 프록시 링크가 올바르지 않아 Claude 트래픽이 차단되었습니다.';
+
+  @override
+  String claudeGuardBlockedDialerMissing(Object name) {
+    return '현재 프로필에서 경유 프록시 \"$name\"을(를) 찾을 수 없어 Claude 트래픽이 차단되었습니다.';
+  }
+
+  @override
+  String get claudeGuardBlockedTunInactive =>
+      'TUN 모드가 비활성화되었거나 승인되지 않아 Claude 트래픽이 차단되었습니다.';
+
+  @override
+  String get claudeGuardReasonNoNode => '노드 미설정';
+
+  @override
+  String get claudeGuardReasonInvalidNode => '노드 오류';
+
+  @override
+  String get claudeGuardReasonDialerInvalid => '경유 프록시 오류';
+
+  @override
+  String get claudeGuardReasonDialerMissing => '경유 프록시 없음';
+
+  @override
+  String get claudeGuardReasonTunInactive => 'TUN 비활성';
+
+  @override
+  String get claudeGuardNode => '전용 노드';
+
+  @override
+  String get claudeGuardNodeLink => '노드 공유 링크';
+
+  @override
+  String get claudeGuardNodeHint =>
+      'vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http://...';
+
+  @override
+  String get claudeGuardNodeNotSet => '미설정 (Claude 트래픽 차단됨)';
+
+  @override
+  String get claudeGuardDialerProxy => '경유 프록시 (선택)';
+
+  @override
+  String get claudeGuardDialerDirect => '직접 연결 (경유 없음)';
+
+  @override
+  String get claudeGuardDialerHint => '현재 프로필에서 선택하거나 공유 링크 붙여넣기';
+
+  @override
+  String get claudeGuardDialerPickerTitle => '현재 프로필에서 선택';
+
+  @override
+  String claudeGuardDialerLinkSummary(Object summary) {
+    return '링크: $summary';
+  }
+
+  @override
+  String claudeGuardDialerOutboundSummary(Object name) {
+    return '프로필 아웃바운드: $name';
+  }
+
+  @override
+  String get claudeGuardLinkInvalid => '노드 링크를 구문 분석할 수 없습니다. 프로토콜과 형식을 확인하세요.';
+
+  @override
+  String get claudeGuardProtectionSummary => '기본 보호 정책';
+
+  @override
+  String get claudeGuardPinnedRules => '고정 Claude 및 유출 방지 규칙';
+
+  @override
+  String claudeGuardPinnedRulesCount(Object count) {
+    return '활성 규칙 $count개';
+  }
+
+  @override
+  String get claudeGuardDnsPolicy => 'DNS 유출 방지';
+
+  @override
+  String get claudeGuardDnsPolicyDesc =>
+      'Claude와 해외 도메인은 프록시 암호화 DoH, 중국 도메인은 현지 DoH 사용';
+
+  @override
+  String get claudeGuardWebRtcPolicy => 'WebRTC / STUN 보호';
+
+  @override
+  String get claudeGuardWebRtcPolicyDesc =>
+      '해외 STUN/TURN은 전용 노드로 라우팅(차단 시 드롭), Claude QUIC 차단, 중국 본토 통화는 직접 연결 유지';
+
+  @override
+  String get claudeGuardFallbackPolicy => '폴백 규칙';
+
+  @override
+  String get claudeGuardFallbackPolicyDesc =>
+      '프로필에 MATCH가 없으면 중국 직접 연결과 전용 노드 MATCH를 자동 추가';
+
+  @override
+  String get claudeGuardModeLocked => '규칙 모드로 고정됨';
+
+  @override
+  String get claudeGuardTunEnforced => 'TUN 필수';
+
+  @override
+  String get claudeGuardTunAuthorize => 'TUN 승인';
+
+  @override
+  String get claudeGuardTunActiveDesc => '시스템 프록시는 비활성화되며 모든 트래픽이 TUN으로 처리됩니다.';
+
+  @override
+  String get claudeGuardTunUnauthorizedDesc =>
+      '탭하여 TUN을 승인하세요. 활성화되기 전까지 Claude 트래픽이 차단됩니다.';
+
+  @override
+  String get claudeGuardSaveAndApply => '저장 및 적용됨';
+
+  @override
+  String get claudeGuardClear => '지우기';
+
+  @override
+  String get claudeGuardRulesSectionClaude => 'Claude 우선 라우팅';
+
+  @override
+  String get claudeGuardRulesSectionAntiLeak => 'WebRTC 및 QUIC 유출 방지';
+
+  @override
+  String get claudeGuardRulesSectionFallback => 'MATCH 없을 때 자동 폴백';
+
+  @override
+  String get claudeGuardRulesSectionServices => 'Google 및 Apple 서비스 그룹';
 }

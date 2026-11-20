@@ -7,6 +7,8 @@ typedef _SetupInputs = (
   PatchClashConfig,
   NetworkProps,
   SetupParams,
+  ClaudeGuardConfig,
+  bool,
 );
 
 typedef BuiltProfile = ({
@@ -357,7 +359,7 @@ class SetupAction extends _$SetupAction {
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
       final patchConfig = ref.read(patchClashConfigProvider);
-      final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+      final shouldContinueSetup = await requestAdmin(!system.isAndroid);
       if (!shouldContinueSetup) {
         await _restartCoreAfterAuthorization();
         return;
@@ -400,14 +402,21 @@ class SetupAction extends _$SetupAction {
   }
 
   void changeMode(Mode mode) {
+    if (ref.read(patchClashConfigProvider).mode == Mode.rule) {
+      return;
+    }
     ref
         .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(mode: mode));
-    if (mode == Mode.global) {
-      ref
-          .read(proxiesActionProvider.notifier)
-          .updateCurrentGroupName(GroupName.GLOBAL.name);
+        .update((state) => state.copyWith(mode: Mode.rule));
+  }
+
+  Future<void> retryTunAuthorization() async {
+    if (system.isAndroid) {
+      return;
     }
+    ref.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.none;
+    await applyProfile(force: true);
   }
 
   /// For leaving an editor: a profile whose inputs match the config the Core
@@ -447,6 +456,8 @@ class SetupAction extends _$SetupAction {
           _effectivePatchConfig(ref.read(patchClashConfigProvider)),
           ref.read(networkSettingProvider),
           _appliedParams,
+          ref.read(claudeGuardProvider),
+          ref.read(claudeGuardEffectiveTunProvider),
         );
   }
 
@@ -507,24 +518,10 @@ class SetupAction extends _$SetupAction {
     required PatchClashConfig patchConfig,
   }) async {
     final profileId = setupState.profileId;
-    if (profileId == null) {
-      final yaml = await encodeYamlTask(
-        inboundConfigOf(
-          patchConfig,
-          authentication: ref
-              .read(networkSettingProvider)
-              .authentication
-              .credentials,
-        ),
-      );
-      return (
-        yaml: yaml,
-        md5: yaml.toMd5(),
-        counts: configCountsOf(const {}),
-        base: null,
-      );
-    }
-    final defaultUA = globalState.packageInfo.ua;
+    final safeMode = ref.read(safeModeProvider);
+    final guardConfig = ref.read(claudeGuardProvider);
+    final effectiveTun =
+        !safeMode && (system.isAndroid || patchConfig.tun.enable);
     final networkSetting = ref.read(
       networkSettingProvider.select(
         (state) => (
@@ -534,7 +531,39 @@ class SetupAction extends _$SetupAction {
         ),
       ),
     );
-    final appendSystemDns = networkSetting.appendSystemDns;
+    if (profileId == null) {
+      ref
+          .read(claudeGuardProfileOutboundsProvider.notifier)
+          .updateOutbounds(const <String>{});
+      final guardRuntime = resolveClaudeGuardRuntime(
+        guardConfig,
+        effectiveTunEnabled: effectiveTun,
+        availableOutbounds: const <String>{},
+      );
+      final res = await makeRealProfileTask(
+        MakeRealProfileState(
+          rules: const [],
+          proxyGroups: const [],
+          profilesPath: '',
+          profileId: 0,
+          rawConfig: const <String, dynamic>{},
+          realPatchConfig: patchConfig,
+          bypassPrivateRoute: networkSetting.bypassPrivateRoute,
+          appendSystemDns: false,
+          defaultTunDnsMode: system.isMacOS ? 'native' : null,
+          addedRules: setupState.addedRules,
+          defaultUA: '',
+          authentication: networkSetting.authentication.credentials,
+          safeMode: safeMode,
+        ),
+        claudeGuard: guardRuntime,
+        hasProfileBase: false,
+        enforceStrictRoute: system.isLinux || system.isWindows,
+      );
+      return (yaml: res.yaml, md5: res.md5, counts: res.counts, base: null);
+    }
+    final defaultUA = globalState.packageInfo.ua;
+    final directory = await appPath.profilesPath;
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
     final hasScript = scriptContent?.isNotEmpty == true;
@@ -555,10 +584,31 @@ class SetupAction extends _$SetupAction {
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
     }
-    final directory = await appPath.profilesPath;
     final hasCustomExit =
         setupState.addedRules.any((rule) => rule.customExit) ||
         setupState.mitmModules.isNotEmpty;
+    final profileOutboundNames =
+        profileBase != null &&
+            (hasCustomExit || guardConfig.hasNamedDialerProxy)
+        ? await _outboundNamesOf(profileId, profileBase.base.digest)
+        : null;
+    final Set<String> availableOutbounds = profileBase != null
+        ? (profileOutboundNames ??
+              ref.read(claudeGuardAvailableOutboundsProvider))
+        : {
+            ...outboundNamesOf(rawConfig),
+            for (final group in proxyGroups) group.name,
+          };
+    if (profileOutboundNames != null || profileBase == null) {
+      ref
+          .read(claudeGuardProfileOutboundsProvider.notifier)
+          .updateOutbounds(availableOutbounds);
+    }
+    final guardRuntime = resolveClaudeGuardRuntime(
+      guardConfig,
+      effectiveTunEnabled: effectiveTun,
+      availableOutbounds: availableOutbounds,
+    );
     final injected = await _resolveInjectedProviders(
       setupState,
       proxyGroups: proxyGroups,
@@ -576,7 +626,7 @@ class SetupAction extends _$SetupAction {
         realPatchConfig: patchConfig,
         overrides: setupState.overrides,
         bypassPrivateRoute: networkSetting.bypassPrivateRoute,
-        appendSystemDns: appendSystemDns,
+        appendSystemDns: false,
         // sing-tun points the system resolver at the TUN by default with
         // auto-route everywhere but macOS, where native does it through a
         // dynamic store entry that configd drops when the Core exits.
@@ -585,15 +635,16 @@ class SetupAction extends _$SetupAction {
         defaultUA: defaultUA,
         authentication: networkSetting.authentication.credentials,
         exitTargets: setupState.exitTargets,
-        outboundNames: profileBase != null && hasCustomExit
-            ? await _outboundNamesOf(profileId, profileBase.base.digest)
-            : null,
+        outboundNames: profileOutboundNames,
         defaultExitTarget: profileBase == null
             ? null
             : lastMatchTarget(profileBase.base.matchRules),
-        safeMode: ref.read(safeModeProvider),
+        safeMode: safeMode,
         mitmModules: setupState.mitmModules,
       ),
+      claudeGuard: guardRuntime,
+      hasProfileBase: profileBase != null,
+      enforceStrictRoute: system.isLinux || system.isWindows,
     );
     if (profileBase == null) {
       return (yaml: res.yaml, md5: res.md5, counts: res.counts, base: null);
@@ -604,7 +655,10 @@ class SetupAction extends _$SetupAction {
       md5: '${res.md5}${base.digest}'.toMd5(),
       counts: (
         groups: res.counts.groups + base.proxyGroups,
-        proxies: res.counts.proxies + base.proxies,
+        proxies:
+            res.counts.proxies +
+            base.proxies +
+            guardRuntime.injectedProxies.length,
         rules: res.counts.rules + base.rules,
       ),
       base: SetupBase(path: path, overlay: res.yaml),
@@ -693,6 +747,8 @@ class SetupAction extends _$SetupAction {
   PatchClashConfig _effectivePatchConfig(PatchClashConfig patchConfig) {
     if (ref.read(safeModeProvider)) {
       return patchConfig.copyWith(
+        mode: Mode.rule,
+        ipv6: false,
         tun: patchConfig.tun.copyWith(enable: false),
         externalController: ExternalControllerStatus.close,
       );
@@ -701,9 +757,9 @@ class SetupAction extends _$SetupAction {
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
     return patchConfig.copyWith(
-      tun: patchConfig.tun.copyWith(
-        enable: patchConfig.tun.enable && authorized,
-      ),
+      mode: Mode.rule,
+      ipv6: false,
+      tun: patchConfig.tun.copyWith(enable: !system.isAndroid && authorized),
       externalController: patchConfig.secret.isEmpty
           ? ExternalControllerStatus.close
           : patchConfig.externalController,
@@ -740,10 +796,7 @@ class SetupAction extends _$SetupAction {
         authorizationNotifier.value = TunAuthorizationState.authorized;
         return true;
       case AuthorizeCode.error:
-        authorizationNotifier.value = TunAuthorizationState.none;
-        ref
-            .read(patchClashConfigProvider.notifier)
-            .update((state) => state.copyWith.tun(enable: false));
+        authorizationNotifier.value = TunAuthorizationState.unauthorized;
         dialogs.showBanner(
           currentAppLocalizations.tunAuthorizationFailed,
           level: BannerLevel.error,
@@ -788,13 +841,15 @@ class SetupAction extends _$SetupAction {
     }
     commonPrint.log('setup ===> ${profile?.realLabel}');
     final patchConfig = ref.read(patchClashConfigProvider);
-    final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+    final shouldContinueSetup = await requestAdmin(!system.isAndroid);
     if (!shouldContinueSetup) {
       return _SetupTaskResult.handoffToCoreRestart;
     }
     final pushWatch = Stopwatch()..start();
     final realPatchConfig = _effectivePatchConfig(patchConfig);
     final networkSetting = ref.read(networkSettingProvider);
+    final guardConfig = ref.read(claudeGuardProvider);
+    final effectiveTun = ref.read(claudeGuardEffectiveTunProvider);
     SetupState? setupState;
     final realProfile = await globalState.safeRun(() async {
       final state = await ref.read(setupStateProvider(profile?.id).future);
@@ -809,6 +864,8 @@ class SetupAction extends _$SetupAction {
         realPatchConfig,
         networkSetting,
         _appliedParams,
+        guardConfig,
+        effectiveTun,
       ),
       _ => null,
     };

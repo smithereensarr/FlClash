@@ -3777,4 +3777,160 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'VPN サービスを起動できませんでした。';
+
+  @override
+  String get claudeGuard => 'Claude ガード';
+
+  @override
+  String get claudeGuardDesc => 'Claude 専用ルーティングと DNS・WebRTC 漏えい防止';
+
+  @override
+  String get claudeGuardActive => '保護中';
+
+  @override
+  String get claudeGuardBlocked => '遮断中';
+
+  @override
+  String get claudeGuardActiveDesc =>
+      'Claude の通信は TUN モードで専用ノード経由に転送され、DNS と WebRTC の漏えい防止が有効です。';
+
+  @override
+  String get claudeGuardBlockedNoNode =>
+      '専用ノードが未設定のため、直結漏えいを防ぐため Claude の通信を遮断しています。';
+
+  @override
+  String get claudeGuardBlockedInvalidNode =>
+      '専用ノードリンクが無効のため、Claude の通信を遮断しています。';
+
+  @override
+  String get claudeGuardBlockedDialerInvalid =>
+      '中継プロキシリンクが無効のため、Claude の通信を遮断しています。';
+
+  @override
+  String claudeGuardBlockedDialerMissing(Object name) {
+    return '現在のプロファイルに中継プロキシ「$name」が見つからないため、Claude の通信を遮断しています。';
+  }
+
+  @override
+  String get claudeGuardBlockedTunInactive =>
+      'TUN モードが未有効または未許可のため、Claude の通信を遮断しています。';
+
+  @override
+  String get claudeGuardReasonNoNode => 'ノード未設定';
+
+  @override
+  String get claudeGuardReasonInvalidNode => 'ノード無効';
+
+  @override
+  String get claudeGuardReasonDialerInvalid => '中継無効';
+
+  @override
+  String get claudeGuardReasonDialerMissing => '中継が見つかりません';
+
+  @override
+  String get claudeGuardReasonTunInactive => 'TUN 未有効';
+
+  @override
+  String get claudeGuardNode => '専用ノード';
+
+  @override
+  String get claudeGuardNodeLink => 'ノード共有リンク';
+
+  @override
+  String get claudeGuardNodeHint =>
+      'vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http://...';
+
+  @override
+  String get claudeGuardNodeNotSet => '未設定（Claude 通信は遮断）';
+
+  @override
+  String get claudeGuardDialerProxy => '中継プロキシ（任意）';
+
+  @override
+  String get claudeGuardDialerDirect => '直接接続（中継なし）';
+
+  @override
+  String get claudeGuardDialerHint => '現在のプロファイルから選択するか共有リンクを貼り付け';
+
+  @override
+  String get claudeGuardDialerPickerTitle => '現在のプロファイルから選択';
+
+  @override
+  String claudeGuardDialerLinkSummary(Object summary) {
+    return 'リンク：$summary';
+  }
+
+  @override
+  String claudeGuardDialerOutboundSummary(Object name) {
+    return 'プロファイル出力：$name';
+  }
+
+  @override
+  String get claudeGuardLinkInvalid => 'ノードリンクを解析できませんでした。プロトコルと形式を確認してください。';
+
+  @override
+  String get claudeGuardProtectionSummary => '内蔵保護ポリシー';
+
+  @override
+  String get claudeGuardPinnedRules => '固定 Claude・漏えい防止ルール';
+
+  @override
+  String claudeGuardPinnedRulesCount(Object count) {
+    return '有効なルール $count 件';
+  }
+
+  @override
+  String get claudeGuardDnsPolicy => 'DNS 漏えい防止';
+
+  @override
+  String get claudeGuardDnsPolicyDesc =>
+      'Claude・海外はプロキシ経由の DoH、中国本土ドメインは国内 DoH を使用';
+
+  @override
+  String get claudeGuardWebRtcPolicy => 'WebRTC / STUN 保護';
+
+  @override
+  String get claudeGuardWebRtcPolicyDesc =>
+      '海外の STUN/TURN を専用ノード経由（遮断時はブロック）、Claude QUIC を遮断、中国本土通話は直接接続';
+
+  @override
+  String get claudeGuardFallbackPolicy => 'フォールバックルール';
+
+  @override
+  String get claudeGuardFallbackPolicyDesc =>
+      'プロファイルに MATCH がない場合、中国直結と専用ノードの MATCH を補完';
+
+  @override
+  String get claudeGuardModeLocked => 'ルールモードに固定';
+
+  @override
+  String get claudeGuardTunEnforced => 'TUN 必須';
+
+  @override
+  String get claudeGuardTunAuthorize => 'TUN を許可';
+
+  @override
+  String get claudeGuardTunActiveDesc => 'システムプロキシは無効化され、すべての通信を TUN で処理します。';
+
+  @override
+  String get claudeGuardTunUnauthorizedDesc =>
+      'タップして TUN を許可してください。有効になるまで Claude の通信は遮断されます。';
+
+  @override
+  String get claudeGuardSaveAndApply => '保存して適用しました';
+
+  @override
+  String get claudeGuardClear => 'クリア';
+
+  @override
+  String get claudeGuardRulesSectionClaude => 'Claude 優先ルーティング';
+
+  @override
+  String get claudeGuardRulesSectionAntiLeak => 'WebRTC・QUIC 漏えい防止';
+
+  @override
+  String get claudeGuardRulesSectionFallback => 'MATCH 未定義時の補完フォールバック';
+
+  @override
+  String get claudeGuardRulesSectionServices => 'Google・Apple サービスグループ';
 }

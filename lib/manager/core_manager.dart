@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_provider.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -56,6 +57,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref
             .read(setupActionProvider.notifier)
             .applyProfileDebounce(silence: true);
+      }
+    });
+    ref.listenManual(claudeGuardProvider, (prev, next) {
+      if (prev != next) {
+        ref
+            .read(setupActionProvider.notifier)
+            .applyProfileDebounce(silence: true, force: true);
       }
     });
     ref.listenManual(globalRulesProvider, (prev, next) {

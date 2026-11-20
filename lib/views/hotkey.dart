@@ -32,19 +32,7 @@ List<(String, List<HotAction>)> _sections(AppLocalizations appLocalizations) {
       appLocalizations.general,
       const [HotAction.view, HotAction.start, HotAction.exit],
     ),
-    (
-      appLocalizations.outboundMode,
-      const [
-        HotAction.mode,
-        HotAction.ruleMode,
-        HotAction.globalMode,
-        HotAction.directMode,
-      ],
-    ),
-    (
-      appLocalizations.network,
-      const [HotAction.proxy, HotAction.tun, HotAction.copyEnv],
-    ),
+    (appLocalizations.network, const [HotAction.copyEnv]),
     (
       appLocalizations.proxies,
       const [HotAction.delayTest, HotAction.updateProfiles],

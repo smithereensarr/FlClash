@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_card.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -27,6 +28,7 @@ class AdvancedConfigView extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final isAndroid = this.isAndroid ?? system.isAndroid;
     final items = [
+      const ClaudeGuardMenuEntry(),
       ListItem.open(
         title: Text(appLocalizations.network),
         leading: const GlyphIcon(AppGlyphs.key),

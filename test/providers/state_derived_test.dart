@@ -537,7 +537,7 @@ void main() {
     expect(container.read(isStartProvider), isTrue);
 
     final tray = container.read(trayStateProvider);
-    expect(tray.mode, Mode.global);
+    expect(tray.mode, Mode.rule);
     expect(tray.port, 8899);
     expect(tray.tunEnable, isTrue);
     expect(tray.isStart, isTrue);
@@ -936,39 +936,52 @@ void main() {
     ]);
   });
 
-  // VpnService.setHttpProxy cannot carry credentials.
-  test('local authentication withholds the VPN system proxy', () async {
-    loadAppLocalizations(const Locale('en'));
-    container.listen(sharedStateProvider, (_, _) {});
-    await container.read(vpnOptionsProvider.future);
-    expect(container.read(sharedStateProvider).vpnOptions?.systemProxy, true);
+  test(
+    'VPN system proxy stays disabled regardless of authentication',
+    () async {
+      loadAppLocalizations(const Locale('en'));
+      container.listen(sharedStateProvider, (_, _) {});
+      await container.read(vpnOptionsProvider.future);
+      expect(
+        container.read(sharedStateProvider).vpnOptions?.systemProxy,
+        false,
+      );
 
-    container
-        .read(networkSettingProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            authentication: const AuthenticationProps(
-              enable: true,
-              username: 'user',
-              password: 'pass',
+      container
+          .read(networkSettingProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              authentication: const AuthenticationProps(
+                enable: true,
+                username: 'user',
+                password: 'pass',
+              ),
             ),
-          ),
-        );
-    await container.read(vpnOptionsProvider.future);
-    expect(container.read(sharedStateProvider).vpnOptions?.systemProxy, false);
-    expect(container.read(updateParamsProvider).authentication, ['user:pass']);
+          );
+      await container.read(vpnOptionsProvider.future);
+      expect(
+        container.read(sharedStateProvider).vpnOptions?.systemProxy,
+        false,
+      );
+      expect(container.read(updateParamsProvider).authentication, [
+        'user:pass',
+      ]);
 
-    container
-        .read(networkSettingProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            authentication: const AuthenticationProps(enable: false),
-          ),
-        );
-    await container.read(vpnOptionsProvider.future);
-    expect(container.read(sharedStateProvider).vpnOptions?.systemProxy, true);
-    expect(container.read(updateParamsProvider).authentication, isEmpty);
-  });
+      container
+          .read(networkSettingProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              authentication: const AuthenticationProps(enable: false),
+            ),
+          );
+      await container.read(vpnOptionsProvider.future);
+      expect(
+        container.read(sharedStateProvider).vpnOptions?.systemProxy,
+        false,
+      );
+      expect(container.read(updateParamsProvider).authentication, isEmpty);
+    },
+  );
 
   if (rsFeature) {
     test('capture reaches the Core in its options, never by a re-apply', () {

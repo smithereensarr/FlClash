@@ -6,14 +6,28 @@ UpdateParams updateParams(Ref ref) {
     networkSettingProvider.select((state) => state.authentication),
   );
   final options = ref.watch(coreOptionsProvider);
-  return ref.watch(
-    patchClashConfigProvider.select(
-      (state) => state.toUpdateParams(
-        authentication: authentication.credentials,
-        options: options,
-      ),
-    ),
-  );
+  final safeMode = ref.watch(safeModeProvider);
+  final authorized =
+      ref.watch(authorizedTunEnableProvider) ==
+      TunAuthorizationState.authorized;
+  return ref
+      .watch(
+        patchClashConfigProvider.select(
+          (state) => state
+              .copyWith(
+                mode: Mode.rule,
+                ipv6: false,
+                tun: state.tun.copyWith(
+                  enable: !safeMode && !system.isAndroid && authorized,
+                ),
+              )
+              .toUpdateParams(
+                authentication: authentication.credentials,
+                options: options,
+              ),
+        ),
+      )
+      .copyWith(mode: Mode.rule, ipv6: false);
 }
 
 @riverpod
@@ -61,18 +75,12 @@ setupPatch(Ref ref) {
 @riverpod
 TrayState trayState(Ref ref) {
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final systemProxy = ref.watch(
-    networkSettingProvider.select((state) => state.systemProxy),
+  final mixedPort = ref.watch(
+    patchClashConfigProvider.select((state) => state.mixedPort),
   );
-  final clashConfig = ref.watch(
-    patchClashConfigProvider.select(
-      (state) => (
-        mode: state.mode,
-        mixedPort: state.mixedPort,
-        tunEnable: state.tun.enable,
-      ),
-    ),
-  );
+  final authorized =
+      ref.watch(authorizedTunEnableProvider) ==
+      TunAuthorizationState.authorized;
   final appSetting = ref.watch(
     appSettingProvider.select(
       (state) => (
@@ -89,11 +97,11 @@ TrayState trayState(Ref ref) {
   final hotKeys = _trayHotKeys(ref);
 
   return TrayState(
-    mode: clashConfig.mode,
-    port: clashConfig.mixedPort,
+    mode: Mode.rule,
+    port: mixedPort,
     autoLaunch: appSetting.autoLaunch,
-    systemProxy: systemProxy,
-    tunEnable: clashConfig.tunEnable,
+    systemProxy: false,
+    tunEnable: !safeMode && authorized,
     isStart: isStart,
     suspended: isStart && suspended,
     groups: groups,
@@ -242,13 +250,8 @@ Future<List<String>> vpnRouteAddress(Ref ref) async {
 
 @Riverpod(keepAlive: true)
 Future<VpnOptions> vpnOptions(Ref ref) async {
-  final networkSetting = ref.watch(
-    networkSettingProvider.select(
-      (state) => (
-        bypassDomain: state.bypassDomain,
-        authenticated: state.authentication.credentials.isNotEmpty,
-      ),
-    ),
+  final bypassDomain = ref.watch(
+    networkSettingProvider.select((state) => state.bypassDomain),
   );
   final clashConfig = ref.watch(
     patchClashConfigProvider.select(
@@ -261,20 +264,16 @@ Future<VpnOptions> vpnOptions(Ref ref) async {
   final modules = ref.watch(mitmModuleNetworkProvider.future);
   final tun = clashConfig.tun;
   return VpnOptions(
-    enable: vpnSetting.enable && !safeMode,
+    enable: !safeMode,
     stack: tun.stack.name,
-    // VpnService.setHttpProxy cannot carry credentials, so an authenticated
-    // mixed port is left to TUN instead of declared as the system proxy.
-    systemProxy:
-        vpnSetting.systemProxy && !networkSetting.authenticated && !safeMode,
+    systemProxy: false,
     port: clashConfig.mixedPort,
-    ipv6: vpnSetting.ipv6,
-    dnsHijacking: vpnSetting.dnsHijacking,
+    ipv6: false,
+    dnsHijacking: true,
     accessControlProps: vpnSetting.accessControlProps,
     allowBypass: vpnSetting.allowBypass,
     bypassDomain:
-        (await modules).bypassDomain?.applyTo(networkSetting.bypassDomain) ??
-        networkSetting.bypassDomain,
+        (await modules).bypassDomain?.applyTo(bypassDomain) ?? bypassDomain,
     routeAddress: await routeAddress,
     mtu: tun.mtu,
     congestionController: tun.congestionController,

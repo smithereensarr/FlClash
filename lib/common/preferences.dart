@@ -5,6 +5,7 @@ import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/claude_guard/claude_guard_config.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,6 +178,36 @@ class Preferences {
   Future<void> saveBootRecord(BootRecord record) async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
+  }
+
+  Future<ClaudeGuardConfig> getClaudeGuardConfig() async {
+    try {
+      final store = await _store.value;
+      final raw = store?.getString(claudeGuardPrefsKey);
+      if (raw == null || raw.isEmpty) {
+        return const ClaudeGuardConfig();
+      }
+      final decoded = json.decode(raw);
+      if (decoded is Map) {
+        return ClaudeGuardConfig.fromJson(Map<String, Object?>.from(decoded));
+      }
+      return const ClaudeGuardConfig();
+    } catch (e) {
+      commonPrint.log(
+        'getClaudeGuardConfig error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return const ClaudeGuardConfig();
+    }
+  }
+
+  Future<bool> saveClaudeGuardConfig(ClaudeGuardConfig config) async {
+    final store = await _store.value;
+    return store?.setString(
+          claudeGuardPrefsKey,
+          json.encode(config.toJson()),
+        ) ??
+        false;
   }
 
   Future<void> clearPreferences() async {

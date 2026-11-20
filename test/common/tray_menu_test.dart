@@ -171,15 +171,18 @@ void main() {
     expect(labels, isNot(contains(l10n.systemProxy)));
   });
 
-  test('adds TUN and system proxy toggles once the core is running', () async {
-    await update(_trayState(isStart: true));
+  test(
+    'adds TUN toggle and omits system proxy once the core is running',
+    () async {
+      await update(_trayState(isStart: true));
 
-    final labels = _labels(showCall());
-    final l10n = currentAppLocalizations;
-    expect(labels, contains(l10n.stop), reason: 'start flips to stop');
-    expect(labels, contains(l10n.tun));
-    expect(labels, contains(l10n.systemProxy));
-  });
+      final labels = _labels(showCall());
+      final l10n = currentAppLocalizations;
+      expect(labels, contains(l10n.stop), reason: 'start flips to stop');
+      expect(labels, contains(l10n.tun));
+      expect(labels, isNot(contains(l10n.systemProxy)));
+    },
+  );
 
   group('safe mode', () {
     test('keeps the full menu', () async {
@@ -189,7 +192,7 @@ void main() {
       final l10n = currentAppLocalizations;
       expect(labels, contains(l10n.stop));
       expect(labels, contains(l10n.tun));
-      expect(labels, contains(l10n.systemProxy));
+      expect(labels, isNot(contains(l10n.systemProxy)));
       expect(labels, contains(l10n.copyEnvVar));
     });
 
@@ -206,14 +209,17 @@ void main() {
     });
   });
 
-  test('offers every outbound mode as a menu entry', () async {
+  test('locks outbound mode entry to rule', () async {
     await update(_trayState(mode: Mode.global));
 
+    final labels = _labels(showCall());
     final checkedModes = _items(showCall())
         .where((item) => item['checked'] == true)
         .map((item) => item['label'])
         .toList();
-    expect(checkedModes, contains(currentAppLocalizations.global));
+    expect(checkedModes, contains(currentAppLocalizations.rule));
+    expect(labels, isNot(contains(currentAppLocalizations.global)));
+    expect(labels, isNot(contains(currentAppLocalizations.direct)));
   });
 
   test('sends icon, tooltip and menu in a single show call', () async {
@@ -294,10 +300,6 @@ void main() {
         isStart: true,
         hotKeys: {
           HotAction.view: _bind(HotAction.view, PhysicalKeyboardKey.keyV),
-          HotAction.globalMode: _bind(
-            HotAction.globalMode,
-            PhysicalKeyboardKey.keyG,
-          ),
           HotAction.tun: _bind(HotAction.tun, PhysicalKeyboardKey.keyT),
         },
       ),
@@ -306,7 +308,6 @@ void main() {
     final l10n = currentAppLocalizations;
     final call = showCall();
     expect(_item(call, l10n.show)['detail'], '⌃⇧V');
-    expect(_item(call, Mode.global.label)['detail'], '⌃⇧G');
     expect(_item(call, l10n.tun)['detail'], '⌃⇧T');
     expect(_item(call, l10n.exit), isNot(contains('detail')));
     expect(_item(call, Mode.rule.label), isNot(contains('detail')));

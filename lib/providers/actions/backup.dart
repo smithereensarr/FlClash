@@ -72,6 +72,7 @@ class BackupAction extends _$BackupAction {
     ).wait;
     final configMap = ref.read(configProvider).toJson();
     configMap['version'] = await preferences.getVersion();
+    configMap['claudeGuard'] = ref.read(claudeGuardProvider).toJson();
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((
       archivePath: archivePath,
@@ -141,6 +142,13 @@ class BackupAction extends _$BackupAction {
         ),
       ),
     );
+    if (configMap?['claudeGuard'] case final Map guardJson) {
+      final restoredGuard = ClaudeGuardConfig.fromJson(
+        Map<String, Object?>.from(guardJson),
+      );
+      ref.read(claudeGuardProvider.notifier).load(restoredGuard);
+      await preferences.saveClaudeGuardConfig(restoredGuard);
+    }
     if (unusableMixedPort(configMap?['patchClashConfig']) case final value?) {
       dialogs.showMixedPortReset(value, config.patchClashConfig.mixedPort);
     }

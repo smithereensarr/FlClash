@@ -1252,5 +1252,71 @@
   "coreRunningDesc": "The app is connected to the core",
   "forceRestartCore": "Force restart",
   "vpnPermissionNotGranted": "VPN permission was not granted, so the VPN did not start. An always-on VPN set for another app also blocks it.",
-  "vpnServiceStartFailed": "The VPN service could not start."
+  "vpnServiceStartFailed": "The VPN service could not start.",
+  "claudeGuard": "Claude Guard",
+  "claudeGuardDesc": "Dedicated Claude routing, DNS and WebRTC anti-leak protection",
+  "claudeGuardActive": "Protected",
+  "claudeGuardBlocked": "Blocked",
+  "claudeGuardActiveDesc": "Claude traffic is routed via the dedicated node under TUN mode with DNS and WebRTC leak protection active.",
+  "claudeGuardBlockedNoNode": "No dedicated node configured. Claude traffic is blocked to prevent direct leaks.",
+  "claudeGuardBlockedInvalidNode": "The dedicated node link is invalid. Claude traffic is blocked.",
+  "claudeGuardBlockedDialerInvalid": "The relay proxy link is invalid. Claude traffic is blocked.",
+  "claudeGuardBlockedDialerMissing": "Relay proxy \"{name}\" was not found in the active profile. Claude traffic is blocked.",
+  "@claudeGuardBlockedDialerMissing": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "claudeGuardBlockedTunInactive": "TUN mode is not active or not authorized. Claude traffic is blocked to prevent leaks.",
+  "claudeGuardReasonNoNode": "Node not set",
+  "claudeGuardReasonInvalidNode": "Invalid node",
+  "claudeGuardReasonDialerInvalid": "Invalid relay",
+  "claudeGuardReasonDialerMissing": "Relay missing",
+  "claudeGuardReasonTunInactive": "TUN not active",
+  "claudeGuardNode": "Dedicated node",
+  "claudeGuardNodeLink": "Node share link",
+  "claudeGuardNodeHint": "vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http://...",
+  "claudeGuardNodeNotSet": "Not configured (Claude traffic blocked)",
+  "claudeGuardDialerProxy": "Relay proxy (optional)",
+  "claudeGuardDialerDirect": "Direct (no relay)",
+  "claudeGuardDialerHint": "Select an outbound or paste a share link",
+  "claudeGuardDialerPickerTitle": "Choose from current profile",
+  "claudeGuardDialerLinkSummary": "Link: {summary}",
+  "@claudeGuardDialerLinkSummary": {
+    "placeholders": {
+      "summary": {}
+    }
+  },
+  "claudeGuardDialerOutboundSummary": "Profile outbound: {name}",
+  "@claudeGuardDialerOutboundSummary": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "claudeGuardLinkInvalid": "Could not parse this node link. Check the protocol and format.",
+  "claudeGuardProtectionSummary": "Built-in protections",
+  "claudeGuardPinnedRules": "Pinned Claude & anti-leak rules",
+  "claudeGuardPinnedRulesCount": "{count} active rules",
+  "@claudeGuardPinnedRulesCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "claudeGuardDnsPolicy": "DNS anti-leak",
+  "claudeGuardDnsPolicyDesc": "Claude and overseas domains use encrypted proxy DoH; China domains use domestic DoH",
+  "claudeGuardWebRtcPolicy": "WebRTC / STUN protection",
+  "claudeGuardWebRtcPolicyDesc": "Route overseas STUN/TURN via the dedicated node (blocked on fail-closed), block Claude QUIC, keep Mainland calls direct",
+  "claudeGuardFallbackPolicy": "Fallback rule",
+  "claudeGuardFallbackPolicyDesc": "Appends China direct and dedicated node MATCH when profile has no MATCH",
+  "claudeGuardModeLocked": "Locked to Rule mode",
+  "claudeGuardTunEnforced": "TUN required",
+  "claudeGuardTunAuthorize": "Authorize TUN",
+  "claudeGuardTunActiveDesc": "System proxy is disabled; all traffic is handled by TUN.",
+  "claudeGuardTunUnauthorizedDesc": "Tap to authorize TUN. Claude traffic stays blocked until TUN is active.",
+  "claudeGuardSaveAndApply": "Saved and applied",
+  "claudeGuardClear": "Clear",
+  "claudeGuardRulesSectionClaude": "Claude routing (top priority)",
+  "claudeGuardRulesSectionAntiLeak": "WebRTC & QUIC anti-leak",
+  "claudeGuardRulesSectionFallback": "Supplemented fallback (when no MATCH)",
+  "claudeGuardRulesSectionServices": "Google & Apple service groups"
 }

@@ -124,21 +124,18 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
     final setupAction = ref.read(setupActionProvider.notifier);
     switch (action) {
       case HotAction.mode:
-        commonAction.updateMode();
+      case HotAction.globalMode:
+      case HotAction.directMode:
+      case HotAction.proxy:
+        break;
       case HotAction.start:
         commonAction.toggleRunning();
       case HotAction.view:
         unawaited(systemAction.updateVisible());
-      case HotAction.proxy:
-        systemAction.updateSystemProxy();
       case HotAction.tun:
         systemAction.updateTun();
       case HotAction.ruleMode:
         setupAction.changeMode(Mode.rule);
-      case HotAction.globalMode:
-        setupAction.changeMode(Mode.global);
-      case HotAction.directMode:
-        setupAction.changeMode(Mode.direct);
       case HotAction.delayTest:
         unawaited(
           ref

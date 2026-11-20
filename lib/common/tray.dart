@@ -171,19 +171,14 @@ class AppTray implements TrayPort {
         ),
       ],
       const TrayMenuSeparator(),
-      for (final mode in Mode.values)
-        TrayMenuCheckbox(
-          label: mode.label,
-          checked: mode == trayState.mode,
-          detail: shortcut(switch (mode) {
-            Mode.rule => HotAction.ruleMode,
-            Mode.global => HotAction.globalMode,
-            Mode.direct => HotAction.directMode,
-          }),
-          onSelected: () {
-            setupAction.changeMode(mode);
-          },
-        ),
+      TrayMenuCheckbox(
+        label: Mode.rule.label,
+        checked: true,
+        detail: shortcut(HotAction.ruleMode),
+        onSelected: () {
+          setupAction.changeMode(Mode.rule);
+        },
+      ),
       const TrayMenuSeparator(),
       if (isMacOS) ..._buildGroupMenu(trayState: trayState, read: read),
       if (trayState.isStart) ...[
@@ -192,12 +187,6 @@ class AppTray implements TrayPort {
           checked: trayState.tunEnable,
           detail: shortcut(HotAction.tun),
           onSelected: systemAction.updateTun,
-        ),
-        TrayMenuCheckbox(
-          label: appLocalizations.systemProxy,
-          checked: trayState.systemProxy,
-          detail: shortcut(HotAction.proxy),
-          onSelected: systemAction.updateSystemProxy,
         ),
         const TrayMenuSeparator(),
       ],

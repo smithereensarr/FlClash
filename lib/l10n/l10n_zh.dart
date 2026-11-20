@@ -3728,4 +3728,154 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'VPN 服务无法启动。';
+
+  @override
+  String get claudeGuard => 'Claude 防护';
+
+  @override
+  String get claudeGuardDesc => 'Claude 专属置顶路由、DNS 与 WebRTC 严格防泄露';
+
+  @override
+  String get claudeGuardActive => '保护中';
+
+  @override
+  String get claudeGuardBlocked => '已熔断';
+
+  @override
+  String get claudeGuardActiveDesc =>
+      'Claude 流量正通过专属节点与 TUN 模式安全转发，DNS 与 WebRTC 防泄露已生效。';
+
+  @override
+  String get claudeGuardBlockedNoNode => '尚未配置专属节点，Claude 流量已自动阻断以防走直连泄露。';
+
+  @override
+  String get claudeGuardBlockedInvalidNode => '专属节点链接无效，Claude 流量已自动阻断。';
+
+  @override
+  String get claudeGuardBlockedDialerInvalid => '前置代理链接无效，Claude 流量已自动阻断。';
+
+  @override
+  String claudeGuardBlockedDialerMissing(Object name) {
+    return '当前配置中未找到前置代理「$name」，Claude 流量已自动阻断。';
+  }
+
+  @override
+  String get claudeGuardBlockedTunInactive =>
+      'TUN 模式未启用或未授权，Claude 流量已自动阻断以防泄露。';
+
+  @override
+  String get claudeGuardReasonNoNode => '未配置节点';
+
+  @override
+  String get claudeGuardReasonInvalidNode => '节点无效';
+
+  @override
+  String get claudeGuardReasonDialerInvalid => '前置代理无效';
+
+  @override
+  String get claudeGuardReasonDialerMissing => '前置代理缺失';
+
+  @override
+  String get claudeGuardReasonTunInactive => 'TUN 未激活';
+
+  @override
+  String get claudeGuardNode => '专属节点';
+
+  @override
+  String get claudeGuardNodeLink => '节点分享链接';
+
+  @override
+  String get claudeGuardNodeHint =>
+      '支持 vless://、vmess://、trojan://、ss://、hysteria2://、socks5://、http:// 等';
+
+  @override
+  String get claudeGuardNodeNotSet => '未配置（Claude 流量已阻断）';
+
+  @override
+  String get claudeGuardDialerProxy => '前置代理（可选）';
+
+  @override
+  String get claudeGuardDialerDirect => '直连（不使用前置代理）';
+
+  @override
+  String get claudeGuardDialerHint => '选择当前订阅的策略组/节点，或粘贴分享链接';
+
+  @override
+  String get claudeGuardDialerPickerTitle => '从当前配置中选择';
+
+  @override
+  String claudeGuardDialerLinkSummary(Object summary) {
+    return '独立链接：$summary';
+  }
+
+  @override
+  String claudeGuardDialerOutboundSummary(Object name) {
+    return '订阅节点：$name';
+  }
+
+  @override
+  String get claudeGuardLinkInvalid => '无法解析该节点链接，请检查协议与格式。';
+
+  @override
+  String get claudeGuardProtectionSummary => '内置防护策略';
+
+  @override
+  String get claudeGuardPinnedRules => '置顶 Claude 与防泄露规则';
+
+  @override
+  String claudeGuardPinnedRulesCount(Object count) {
+    return '共 $count 条置顶规则';
+  }
+
+  @override
+  String get claudeGuardDnsPolicy => 'DNS 防泄露';
+
+  @override
+  String get claudeGuardDnsPolicyDesc => 'Claude 与海外走代理加密 DoH，大陆域名走国内加密 DoH';
+
+  @override
+  String get claudeGuardWebRtcPolicy => 'WebRTC / STUN 防护';
+
+  @override
+  String get claudeGuardWebRtcPolicyDesc =>
+      '海外 STUN/TURN 走专属节点（熔断时阻断），阻断 Claude QUIC，保留大陆音视频直连';
+
+  @override
+  String get claudeGuardFallbackPolicy => '兜底规则';
+
+  @override
+  String get claudeGuardFallbackPolicyDesc => '原配置无 MATCH 时自动补充大陆直连与专属节点兜底';
+
+  @override
+  String get claudeGuardModeLocked => '已锁定为规则模式';
+
+  @override
+  String get claudeGuardTunEnforced => '强制 TUN 模式';
+
+  @override
+  String get claudeGuardTunAuthorize => '授权 TUN';
+
+  @override
+  String get claudeGuardTunActiveDesc => '系统代理已禁用，流量统一由 TUN 接管。';
+
+  @override
+  String get claudeGuardTunUnauthorizedDesc => '点击授权启用 TUN；未激活前 Claude 流量保持阻断。';
+
+  @override
+  String get claudeGuardSaveAndApply => '已保存并应用';
+
+  @override
+  String get claudeGuardClear => '清除';
+
+  @override
+  String get claudeGuardRulesSectionClaude => 'Claude 置顶路由';
+
+  @override
+  String get claudeGuardRulesSectionAntiLeak => 'WebRTC 与 QUIC 防泄露';
+
+  @override
+  String get claudeGuardRulesSectionFallback => '无 MATCH 时的补充兜底';
+
+  @override
+  String get claudeGuardRulesSectionServices => '谷歌与苹果服务分组';
 }
