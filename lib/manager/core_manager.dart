@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_provider.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -52,6 +53,13 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       }
     });
     ref.listenManual(setupPatchProvider, (prev, next) {
+      if (prev != next) {
+        ref
+            .read(setupActionProvider.notifier)
+            .applyProfileDebounce(silence: true);
+      }
+    });
+    ref.listenManual(customOverlayProvider, (prev, next) {
       if (prev != next) {
         ref
             .read(setupActionProvider.notifier)

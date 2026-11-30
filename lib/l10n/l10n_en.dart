@@ -4288,4 +4288,162 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Conditions on one field match any of them, on different fields all.';
+
+  @override
+  String get customOverlayTitle => 'Custom Nodes & Anti-Leak';
+
+  @override
+  String get customOverlayShortTitle => 'Custom Nodes';
+
+  @override
+  String get customOverlayTunEnforced => 'TUN enforced';
+
+  @override
+  String get customOverlayTunAuthorize => 'Tap to authorize TUN';
+
+  @override
+  String get customOverlayVpnEnforced => 'Enforced';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return '$count active';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => 'Anti-leak active';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return '$count node warning';
+  }
+
+  @override
+  String get customOverlayNodesSection => 'Custom Nodes';
+
+  @override
+  String get customOverlayNodesFooter =>
+      'Enabled custom nodes are merged into every subscription and automatically inserted into eligible select groups (after the default item).';
+
+  @override
+  String get customOverlayAddNode => 'Add Custom Node';
+
+  @override
+  String get customOverlayEditNode => 'Edit Custom Node';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      'No custom nodes yet. Add share links or Clash YAML proxy snippets to inject them alongside your subscriptions.';
+
+  @override
+  String get customOverlaySourceLabel => 'Share link(s) or Clash YAML';
+
+  @override
+  String get customOverlaySourceHint =>
+      'Paste one or more vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// links, or a Clash YAML proxy snippet';
+
+  @override
+  String get customOverlayNameLabel => 'Node Name (Optional)';
+
+  @override
+  String get customOverlayNameHint =>
+      'Leave empty to use link remark or YAML name';
+
+  @override
+  String get customOverlayDialerLabel => 'Relay / dialer-proxy (Optional)';
+
+  @override
+  String get customOverlayDialerHint =>
+      'Another custom node, or a subscription proxy/group name';
+
+  @override
+  String get customOverlayDialerPick => 'Pick existing outbound';
+
+  @override
+  String get customOverlayDialerDirect => 'Direct outbound';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return 'via $target';
+  }
+
+  @override
+  String get customOverlayInjectGroups => 'Inject into subscription groups';
+
+  @override
+  String get customOverlayInjectGroupsOff => 'Not injected into groups';
+
+  @override
+  String get customOverlayInvalidSource =>
+      'Could not parse a valid proxy from the share link or YAML snippet.';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return 'Skipped: relay \"$target\" not found in active profile';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return 'Skipped: dialer-proxy cycle via \"$target\"';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return 'Saved $count custom node(s)';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => 'Custom node updated';
+
+  @override
+  String get customOverlayNodeDeleted => 'Custom node deleted';
+
+  @override
+  String get customOverlayAntiLeakSection => 'Anti-Leak & Routing';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      'Pure TUN, IPv6 disabled, fake-ip DNS anti-leak, client DoT/DoH blocking, automatic no-resolve on IP rules, CN direct guarantees, and built-in service/fallback groups are always active.';
+
+  @override
+  String get customOverlayStunModeTitle => 'Overseas WebRTC / STUN';
+
+  @override
+  String get customOverlayStunModeProxy => 'Proxy via fallback group';
+
+  @override
+  String get customOverlayStunModeBlock => 'Block (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'DNS Anti-Leak';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + domestic DoH for CN + overseas DoH via proxy + DoT/DoH bypass block';
+
+  @override
+  String get customOverlayBuiltInGroups => 'Built-in Groups';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc =>
+      'Google, Apple, and Fallback (MATCH) groups';
+
+  @override
+  String get customOverlayViewRules => 'Built-in Protection Rules';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return '$count pinned rules';
+  }
+
+  @override
+  String get customOverlayRulesCopied => 'Rules copied to clipboard';
+
+  @override
+  String get customOverlayMoveUp => 'Move up';
+
+  @override
+  String get customOverlayMoveDown => 'Move down';
+
+  @override
+  String get customOverlayPasteClipboard => 'Paste';
 }

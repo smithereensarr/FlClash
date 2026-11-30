@@ -4338,4 +4338,164 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Les conditions d’un même champ en demandent une seule, celles de champs différents toutes.';
+
+  @override
+  String get customOverlayTitle => 'Nœuds personnalisés et anti-fuite';
+
+  @override
+  String get customOverlayShortTitle => 'Nœuds personnalisés';
+
+  @override
+  String get customOverlayTunEnforced => 'TUN imposé';
+
+  @override
+  String get customOverlayTunAuthorize => 'Appuyer pour autoriser TUN';
+
+  @override
+  String get customOverlayVpnEnforced => 'Imposé';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return '$count actifs';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => 'Anti-fuite actif';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return '$count avertissement(s)';
+  }
+
+  @override
+  String get customOverlayNodesSection => 'Nœuds personnalisés';
+
+  @override
+  String get customOverlayNodesFooter =>
+      'Les nœuds personnalisés activés sont fusionnés dans chaque abonnement et insérés automatiquement dans les groupes select éligibles (après l’élément par défaut).';
+
+  @override
+  String get customOverlayAddNode => 'Ajouter un nœud personnalisé';
+
+  @override
+  String get customOverlayEditNode => 'Modifier le nœud personnalisé';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      'Aucun nœud personnalisé. Ajoutez des liens de partage ou des extraits Clash YAML pour les injecter avec vos abonnements.';
+
+  @override
+  String get customOverlaySourceLabel => 'Lien(s) de partage ou Clash YAML';
+
+  @override
+  String get customOverlaySourceHint =>
+      'Collez des liens vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// ou un extrait Clash YAML';
+
+  @override
+  String get customOverlayNameLabel => 'Nom du nœud (facultatif)';
+
+  @override
+  String get customOverlayNameHint =>
+      'Laisser vide pour utiliser le nom du lien ou du YAML';
+
+  @override
+  String get customOverlayDialerLabel => 'Relais / dialer-proxy (facultatif)';
+
+  @override
+  String get customOverlayDialerHint =>
+      'Un autre nœud personnalisé ou un nœud/groupe de l’abonnement';
+
+  @override
+  String get customOverlayDialerPick => 'Choisir une sortie existante';
+
+  @override
+  String get customOverlayDialerDirect => 'Sortie directe';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return 'via $target';
+  }
+
+  @override
+  String get customOverlayInjectGroups =>
+      'Injecter dans les groupes d’abonnement';
+
+  @override
+  String get customOverlayInjectGroupsOff => 'Non injecté dans les groupes';
+
+  @override
+  String get customOverlayInvalidSource =>
+      'Impossible d’analyser un proxy valide à partir du lien ou de l’extrait YAML.';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return 'Ignoré : relais « $target » introuvable dans le profil actif';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return 'Ignoré : boucle dialer-proxy via « $target »';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return '$count nœud(s) personnalisé(s) enregistré(s)';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => 'Nœud personnalisé mis à jour';
+
+  @override
+  String get customOverlayNodeDeleted => 'Nœud personnalisé supprimé';
+
+  @override
+  String get customOverlayAntiLeakSection => 'Anti-fuite et routage';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      'TUN pur, IPv6 désactivé, anti-fuite DNS Fake-IP, blocage DoT/DoH client, ajout automatique de no-resolve sur les règles IP, routage direct CN et groupes de service/secours intégrés sont toujours actifs.';
+
+  @override
+  String get customOverlayStunModeTitle => 'WebRTC / STUN étranger';
+
+  @override
+  String get customOverlayStunModeProxy => 'Proxy via le groupe de secours';
+
+  @override
+  String get customOverlayStunModeBlock => 'Bloquer (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'Anti-fuite DNS';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + DoH domestique pour CN + DoH étranger via proxy + blocage DoT/DoH';
+
+  @override
+  String get customOverlayBuiltInGroups => 'Groupes intégrés';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc =>
+      'Groupes Google, Apple et secours (MATCH)';
+
+  @override
+  String get customOverlayViewRules => 'Règles de protection intégrées';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return '$count règles épinglées';
+  }
+
+  @override
+  String get customOverlayRulesCopied =>
+      'Règles copiées dans le presse-papiers';
+
+  @override
+  String get customOverlayMoveUp => 'Monter';
+
+  @override
+  String get customOverlayMoveDown => 'Descendre';
+
+  @override
+  String get customOverlayPasteClipboard => 'Coller';
 }

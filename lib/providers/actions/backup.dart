@@ -72,6 +72,7 @@ class BackupAction extends _$BackupAction {
     ).wait;
     final configMap = ref.read(configProvider).toJson();
     configMap['version'] = await preferences.getVersion();
+    configMap['customOverlay'] = ref.read(customOverlayProvider).toJson();
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((
       archivePath: archivePath,
@@ -141,6 +142,13 @@ class BackupAction extends _$BackupAction {
         ),
       ),
     );
+    if (configMap?['customOverlay'] case final Map rawOverlay) {
+      await ref
+          .read(customOverlayProvider.notifier)
+          .replaceAll(
+            CustomOverlayConfig.fromJson(Map<String, Object?>.from(rawOverlay)),
+          );
+    }
     if (unusableMixedPort(configMap?['patchClashConfig']) case final value?) {
       dialogs.showMixedPortReset(value, config.patchClashConfig.mixedPort);
     }

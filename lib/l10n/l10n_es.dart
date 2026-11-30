@@ -4335,4 +4335,162 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Las condiciones de un mismo campo se cumplen con una de ellas; las de campos distintos, todas.';
+
+  @override
+  String get customOverlayTitle => 'Nodos personalizados y antifugas';
+
+  @override
+  String get customOverlayShortTitle => 'Nodos personalizados';
+
+  @override
+  String get customOverlayTunEnforced => 'TUN forzado';
+
+  @override
+  String get customOverlayTunAuthorize => 'Pulsa para autorizar TUN';
+
+  @override
+  String get customOverlayVpnEnforced => 'Forzado';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return '$count activos';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => 'Antifugas activo';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return '$count aviso(s) de nodo';
+  }
+
+  @override
+  String get customOverlayNodesSection => 'Nodos personalizados';
+
+  @override
+  String get customOverlayNodesFooter =>
+      'Los nodos personalizados activos se fusionan en cada suscripción y se insertan automáticamente en los grupos select elegibles (después del elemento predeterminado).';
+
+  @override
+  String get customOverlayAddNode => 'Añadir nodo personalizado';
+
+  @override
+  String get customOverlayEditNode => 'Editar nodo personalizado';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      'Aún no hay nodos personalizados. Añade enlaces o fragmentos Clash YAML para inyectarlos junto a tus suscripciones.';
+
+  @override
+  String get customOverlaySourceLabel => 'Enlace(s) o Clash YAML';
+
+  @override
+  String get customOverlaySourceHint =>
+      'Pega enlaces vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// o un fragmento Clash YAML';
+
+  @override
+  String get customOverlayNameLabel => 'Nombre del nodo (opcional)';
+
+  @override
+  String get customOverlayNameHint =>
+      'Déjalo vacío para usar el nombre del enlace o YAML';
+
+  @override
+  String get customOverlayDialerLabel => 'Puente / dialer-proxy (opcional)';
+
+  @override
+  String get customOverlayDialerHint =>
+      'Otro nodo personalizado o un nodo/grupo de la suscripción';
+
+  @override
+  String get customOverlayDialerPick => 'Elegir salida existente';
+
+  @override
+  String get customOverlayDialerDirect => 'Salida directa';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return 'vía $target';
+  }
+
+  @override
+  String get customOverlayInjectGroups => 'Inyectar en grupos de suscripción';
+
+  @override
+  String get customOverlayInjectGroupsOff => 'No inyectado en grupos';
+
+  @override
+  String get customOverlayInvalidSource =>
+      'No se pudo analizar un proxy válido del enlace o fragmento YAML.';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return 'Omitido: no se encontró el puente «$target» en el perfil activo';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return 'Omitido: bucle dialer-proxy vía «$target»';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return 'Se guardaron $count nodo(s) personalizado(s)';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => 'Nodo personalizado actualizado';
+
+  @override
+  String get customOverlayNodeDeleted => 'Nodo personalizado eliminado';
+
+  @override
+  String get customOverlayAntiLeakSection => 'Antifugas y enrutamiento';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      'TUN puro, IPv6 desactivado, antifugas DNS Fake-IP, bloqueo DoT/DoH de clientes, no-resolve automático en reglas IP, directo para CN y grupos integrados de servicio/respaldo están siempre activos.';
+
+  @override
+  String get customOverlayStunModeTitle => 'WebRTC / STUN extranjero';
+
+  @override
+  String get customOverlayStunModeProxy => 'Proxy vía grupo de respaldo';
+
+  @override
+  String get customOverlayStunModeBlock => 'Bloquear (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'Antifugas DNS';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + DoH local para CN + DoH extranjero vía proxy + bloqueo DoT/DoH';
+
+  @override
+  String get customOverlayBuiltInGroups => 'Grupos integrados';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc =>
+      'Grupos Google, Apple y respaldo (MATCH)';
+
+  @override
+  String get customOverlayViewRules => 'Reglas de protección integradas';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return '$count reglas fijadas';
+  }
+
+  @override
+  String get customOverlayRulesCopied => 'Reglas copiadas al portapapeles';
+
+  @override
+  String get customOverlayMoveUp => 'Subir';
+
+  @override
+  String get customOverlayMoveDown => 'Bajar';
+
+  @override
+  String get customOverlayPasteClipboard => 'Pegar';
 }

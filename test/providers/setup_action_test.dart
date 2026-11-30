@@ -8,6 +8,8 @@ import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/core/spill.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_config.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_rules.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -33,7 +35,12 @@ class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
 // checkAndUpdateAndCopy checks the file system before it refreshes, so its
 // failure tests need appPath to resolve to a real, writable directory.
-class _ListenerHandoffFailureSetupAction extends SetupAction {
+class _RealSetupAction extends SetupAction {
+  @override
+  Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.none;
+}
+
+class _ListenerHandoffFailureSetupAction extends _RealSetupAction {
   final List<bool> coreRunningCalls = [];
 
   @override
@@ -45,7 +52,7 @@ class _ListenerHandoffFailureSetupAction extends SetupAction {
   }
 }
 
-class _MessageFailureSetupAction extends SetupAction {
+class _MessageFailureSetupAction extends _RealSetupAction {
   final List<bool> coreRunningCalls = [];
 
   @override
@@ -54,7 +61,7 @@ class _MessageFailureSetupAction extends SetupAction {
   }
 }
 
-class _UnflooredDebounceSetupAction extends SetupAction {
+class _UnflooredDebounceSetupAction extends _RealSetupAction {
   @override
   Duration get minApplyDebounce => Duration.zero;
 }
@@ -971,8 +978,7 @@ void main() {
       );
     });
 
-    test('a failed authorization turns tun off and asks again on the next '
-        'enable', () async {
+    test('a failed authorization stays unauthorized until retried', () async {
       loadAppLocalizations(const Locale('en'));
       container
           .read(patchClashConfigProvider.notifier)
@@ -980,12 +986,15 @@ void main() {
       action.authorizeResult = AuthorizeCode.error;
 
       expect(await action.requestAdmin(true), isTrue);
-      expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
       expect(
         container.read(authorizedTunEnableProvider),
-        TunAuthorizationState.none,
+        TunAuthorizationState.unauthorized,
       );
+      expect(await action.requestAdmin(true), isTrue);
+      expect(action.authorizeCalls, 1);
 
+      container.read(authorizedTunEnableProvider.notifier).value =
+          TunAuthorizationState.none;
       action.authorizeResult = AuthorizeCode.success;
 
       expect(await action.requestAdmin(true), isFalse);
@@ -1321,7 +1330,7 @@ void main() {
             currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1360,7 +1369,7 @@ void main() {
             currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1397,7 +1406,7 @@ void main() {
                   nullProfileSetupState.copyWith(profileId: profileId),
             ),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1430,7 +1439,7 @@ void main() {
             currentProfileProvider.overrideWithValue(null),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1470,7 +1479,7 @@ void main() {
                   nullProfileSetupState.copyWith(profileId: profileId),
             ),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
             safeModeProvider.overrideWithValue(true),
           ],
         );
@@ -1508,7 +1517,7 @@ void main() {
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
           setupStateProvider.overrideWith((_, _) => setupState),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1623,7 +1632,7 @@ void main() {
             (_, _) => nullProfileSetupState.copyWith(profileId: profile.id),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1702,7 +1711,7 @@ void main() {
                 nullProfileSetupState.copyWith(profileId: profileId),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1784,7 +1793,7 @@ void main() {
             ),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1793,7 +1802,9 @@ void main() {
 
       expect(await setupAction.applyProfile(force: true), isTrue);
       final overlay = loadYaml(pushed.last.base!.overlay) as YamlMap;
+      final pinned = overlayPinnedRules(OverseasStunMode.proxy);
       expect(overlay['rules'], [
+        ...pinned,
         'DOMAIN,a.example,Final',
         'DOMAIN,b.example,HK',
       ]);
@@ -1844,7 +1855,7 @@ void main() {
             ),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1856,10 +1867,15 @@ void main() {
       final base = pushed.single.base!;
       expect(base.path, await appPath.getProfilePath(profile.id.toString()));
       final overlay = loadYaml(base.overlay) as YamlMap;
-      expect(overlay['rules'], ['DOMAIN,added.test,Proxy']);
+      final pinned = overlayPinnedRules(OverseasStunMode.proxy);
+      expect(overlay['rules'], [...pinned, 'DOMAIN,added.test,Proxy']);
       expect(overlay['mixed-port'], isNot(1));
       expect(await configFile.readAsString(), 'previous');
-      expect(globalState.lastConfigCounts, (groups: 2, proxies: 3, rules: 6));
+      expect(globalState.lastConfigCounts, (
+        groups: 2,
+        proxies: 3,
+        rules: pinned.length + 6,
+      ));
 
       await setupAction.applyProfile();
       expect(pushed, hasLength(1));
@@ -1901,7 +1917,7 @@ void main() {
                 nullProfileSetupState.copyWith(profileId: profileId),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2065,7 +2081,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2084,11 +2100,23 @@ void main() {
       expect((config['proxies'] as YamlList).single['name'], 'mine');
       expect(proxyProviders['sub']['type'], 'file');
       expect(proxyProviders['sub']['path'], await appPath.getProfilePath('42'));
-      expect((config['proxy-groups'] as YamlList).single['name'], 'g');
+      expect((config['proxy-groups'] as YamlList).first['name'], 'g');
+      expect(
+        [for (final group in config['proxy-groups'] as YamlList) group['name']],
+        [
+          'g',
+          overlayGoogleGroupName,
+          overlayAppleGroupName,
+          overlayFallbackGroupName,
+        ],
+      );
       expect(config['rules'], [
+        ...overlayPinnedRules(OverseasStunMode.proxy),
         'RULE-SET,appRules,DIRECT',
         'RULE-SET,localRules,DIRECT',
         'AND,((RULE-SET,nestedRules),(NETWORK,UDP)),REJECT',
+        ...overlayCnDirectRules,
+        ...overlayFallbackRules(),
       ]);
       expect(config['rule-providers'].containsKey('nestedRules'), isTrue);
       final remote = config['rule-providers']['appRules'] as YamlMap;
@@ -2135,7 +2163,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2192,7 +2220,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2218,7 +2246,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2256,7 +2284,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2302,7 +2330,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2325,10 +2353,12 @@ void main() {
           );
 
       expect((loadYaml(res.yaml) as YamlMap)['rules'], [
+        ...overlayPinnedRules(OverseasStunMode.proxy),
         'DOMAIN,added.com,REJECT',
         'DOMAIN,placeholder.com,FromScript',
         'DOMAIN,script.com,DIRECT',
-        'MATCH,FromScript',
+        ...overlayCnDirectRules,
+        'MATCH,$overlayFallbackGroupName',
       ]);
     });
 
@@ -2342,7 +2372,7 @@ void main() {
             currentProfileProvider.overrideWithValue(null),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);

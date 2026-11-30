@@ -45,7 +45,7 @@ ProxyState proxyState(Ref ref) {
   final moduleBypass = ref.watch(mitmModuleNetworkProvider).value?.bypassDomain;
   return ProxyState(
     isStart: suspend ? false : isStart,
-    systemProxy: systemProxySelector.systemProxy,
+    systemProxy: false,
     bassDomain:
         moduleBypass?.applyTo(systemProxySelector.bypassDomain) ??
         systemProxySelector.bypassDomain,

@@ -81,27 +81,31 @@ void main() {
     expect(find.text(l.tcpConcurrent), findsOneWidget);
   });
 
-  testWidgets('removing an override resets its value', (tester) async {
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            ipv6: true,
-            generalOverrideKeys: {GeneralOverrideKey.ipv6},
-          ),
-        );
-    await pumpGeneralView(tester);
-    final l = currentAppLocalizations;
-    expect(find.text('IPv6'), findsOneWidget);
-    expect(find.textContaining(l.ipv6Desc), findsOneWidget);
+  testWidgets(
+    'removing an override resets its value and hides IPv6/system DNS',
+    (tester) async {
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update(
+            (state) => state.copyWith(
+              unifiedDelay: false,
+              generalOverrideKeys: {GeneralOverrideKey.unifiedDelay},
+            ),
+          );
+      await pumpGeneralView(tester);
+      final l = currentAppLocalizations;
+      expect(find.text(l.unifiedDelay), findsOneWidget);
+      expect(find.text('IPv6'), findsNothing);
+      expect(find.text(l.appendSystemDns), findsNothing);
 
-    await tester.tap(find.byTooltip(l.remove));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(l.remove));
+      await tester.pumpAndSettle();
 
-    expect(config().generalOverrideKeys, isEmpty);
-    expect(config().ipv6, defaultClashConfig.ipv6);
-    expect(find.text('IPv6'), findsNothing);
-  });
+      expect(config().generalOverrideKeys, isEmpty);
+      expect(config().unifiedDelay, defaultClashConfig.unifiedDelay);
+      expect(find.text(l.unifiedDelay), findsNothing);
+    },
+  );
 
   testWidgets('the test URL takes only a URL', (tester) async {
     container

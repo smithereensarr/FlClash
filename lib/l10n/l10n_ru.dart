@@ -4285,4 +4285,164 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Условия по одному полю объединяются через «или», по разным полям — через «и».';
+
+  @override
+  String get customOverlayTitle => 'Свои узлы и защита от утечек';
+
+  @override
+  String get customOverlayShortTitle => 'Свои узлы';
+
+  @override
+  String get customOverlayTunEnforced => 'TUN принудительно включён';
+
+  @override
+  String get customOverlayTunAuthorize => 'Нажмите для авторизации TUN';
+
+  @override
+  String get customOverlayVpnEnforced => 'Принудительно';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return 'Активно: $count';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => 'Защита от утечек активна';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return 'Предупреждений узлов: $count';
+  }
+
+  @override
+  String get customOverlayNodesSection => 'Пользовательские узлы';
+
+  @override
+  String get customOverlayNodesFooter =>
+      'Включённые узлы добавляются в каждую подписку и автоматически вставляются в подходящие select-группы после пункта по умолчанию.';
+
+  @override
+  String get customOverlayAddNode => 'Добавить узел';
+
+  @override
+  String get customOverlayEditNode => 'Редактировать узел';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      'Пользовательских узлов пока нет. Добавьте ссылки или фрагмент Clash YAML, чтобы внедрить их в группы подписок.';
+
+  @override
+  String get customOverlaySourceLabel => 'Ссылки или Clash YAML';
+
+  @override
+  String get customOverlaySourceHint =>
+      'Вставьте ссылки vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// или фрагмент Clash YAML';
+
+  @override
+  String get customOverlayNameLabel => 'Имя узла (необязательно)';
+
+  @override
+  String get customOverlayNameHint =>
+      'Оставьте пустым для имени из ссылки или YAML';
+
+  @override
+  String get customOverlayDialerLabel =>
+      'Ретранслятор / dialer-proxy (необязательно)';
+
+  @override
+  String get customOverlayDialerHint =>
+      'Имя другого своего узла или узла/группы из подписки';
+
+  @override
+  String get customOverlayDialerPick => 'Выбрать из существующих';
+
+  @override
+  String get customOverlayDialerDirect => 'Прямой выход';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return 'через $target';
+  }
+
+  @override
+  String get customOverlayInjectGroups => 'Добавлять в группы подписки';
+
+  @override
+  String get customOverlayInjectGroupsOff => 'Не добавлять в группы';
+
+  @override
+  String get customOverlayInvalidSource =>
+      'Не удалось распознать прокси из ссылки или фрагмента YAML.';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return 'Пропущено: ретранслятор «$target» не найден в активном профиле';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return 'Пропущено: цикл dialer-proxy через «$target»';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return 'Сохранено узлов: $count';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => 'Узел обновлён';
+
+  @override
+  String get customOverlayNodeDeleted => 'Узел удалён';
+
+  @override
+  String get customOverlayAntiLeakSection => 'Защита от утечек и маршрутизация';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      'Чистый TUN, отключение IPv6, защита DNS через Fake-IP, блокировка клиентского DoT/DoH, автодобавление no-resolve к IP-правилам, прямое соединение для CN и встроенные сервисные/резервные группы всегда активны.';
+
+  @override
+  String get customOverlayStunModeTitle => 'Зарубежный WebRTC / STUN';
+
+  @override
+  String get customOverlayStunModeProxy =>
+      'Проксировать через резервную группу';
+
+  @override
+  String get customOverlayStunModeBlock => 'Блокировать (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'Защита DNS от утечек';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + локальный DoH для CN + зарубежный DoH через прокси + блокировка DoT/DoH';
+
+  @override
+  String get customOverlayBuiltInGroups => 'Встроенные группы';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc =>
+      'Группы Google, Apple и резервная (MATCH)';
+
+  @override
+  String get customOverlayViewRules => 'Встроенные правила защиты';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return 'Закреплённых правил: $count';
+  }
+
+  @override
+  String get customOverlayRulesCopied => 'Правила скопированы в буфер обмена';
+
+  @override
+  String get customOverlayMoveUp => 'Переместить вверх';
+
+  @override
+  String get customOverlayMoveDown => 'Переместить вниз';
+
+  @override
+  String get customOverlayPasteClipboard => 'Вставить';
 }

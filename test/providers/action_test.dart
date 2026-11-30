@@ -976,35 +976,35 @@ void main() {
       expect(await first, isFalse);
     });
 
-    test('a failed authorization leaves tun and system DNS off', () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      loadAppLocalizations(const Locale('en'));
-      late _AuthorizationSetupAction setupAction;
-      final container = ProviderContainer(
-        overrides: [
-          setupActionProvider.overrideWith(() {
-            setupAction = _AuthorizationSetupAction([AuthorizeCode.error]);
-            return setupAction;
-          }),
-        ],
-      );
-      addTearDown(container.dispose);
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith.tun(enable: true));
-      container.read(setupActionProvider);
+    test(
+      'a failed authorization keeps TUN unauthorized until retried',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        loadAppLocalizations(const Locale('en'));
+        late _AuthorizationSetupAction setupAction;
+        final container = ProviderContainer(
+          overrides: [
+            setupActionProvider.overrideWith(() {
+              setupAction = _AuthorizationSetupAction([AuthorizeCode.error]);
+              return setupAction;
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+        container
+            .read(patchClashConfigProvider.notifier)
+            .update((state) => state.copyWith.tun(enable: true));
+        container.read(setupActionProvider);
 
-      expect(await setupAction.requestAdmin(true), isTrue);
-
-      expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
-      expect(
-        await setupAction.requestAdmin(
-          container.read(patchClashConfigProvider).tun.enable,
-        ),
-        isTrue,
-      );
-      expect(setupAction.authorizationRequestCount, 1);
-    });
+        expect(await setupAction.requestAdmin(true), isTrue);
+        expect(
+          container.read(authorizedTunEnableProvider),
+          TunAuthorizationState.unauthorized,
+        );
+        expect(await setupAction.requestAdmin(true), isTrue);
+        expect(setupAction.authorizationRequestCount, 1);
+      },
+    );
   });
 }
 
@@ -1062,6 +1062,9 @@ class _TestSetupAction extends SetupAction {
   bool setRunningResult = true;
   Completer<void>? firstApplyStarted;
   Completer<void>? firstApplyCompleter;
+
+  @override
+  Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.none;
 
   @override
   Future<bool> setRunning(bool running, {bool initialize = false}) async {

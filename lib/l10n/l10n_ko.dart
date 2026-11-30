@@ -4161,4 +4161,159 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get httpConditionTip =>
       '같은 필드의 조건은 하나만 맞으면 되고, 다른 필드의 조건은 모두 맞아야 합니다.';
+
+  @override
+  String get customOverlayTitle => '사용자 지정 노드 및 유출 방지';
+
+  @override
+  String get customOverlayShortTitle => '사용자 지정 노드';
+
+  @override
+  String get customOverlayTunEnforced => 'TUN 강제 활성화';
+
+  @override
+  String get customOverlayTunAuthorize => '탭하여 TUN 권한 부여';
+
+  @override
+  String get customOverlayVpnEnforced => '강제 활성화됨';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return '$count개 활성';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => '유출 방지 활성';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return '노드 경고 $count개';
+  }
+
+  @override
+  String get customOverlayNodesSection => '사용자 지정 노드';
+
+  @override
+  String get customOverlayNodesFooter =>
+      '활성화된 사용자 지정 노드는 모든 구독에 병합되며 조건에 맞는 수동 선택 그룹의 기본 항목 다음에 자동 삽입됩니다.';
+
+  @override
+  String get customOverlayAddNode => '사용자 지정 노드 추가';
+
+  @override
+  String get customOverlayEditNode => '사용자 지정 노드 편집';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      '아직 사용자 지정 노드가 없습니다. 공유 링크나 Clash YAML 프록시 항목을 추가하면 구독 그룹에 자동 포함됩니다.';
+
+  @override
+  String get customOverlaySourceLabel => '공유 링크 또는 Clash YAML';
+
+  @override
+  String get customOverlaySourceHint =>
+      'vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// 링크 또는 Clash YAML 붙여넣기';
+
+  @override
+  String get customOverlayNameLabel => '노드 이름(선택)';
+
+  @override
+  String get customOverlayNameHint => '비워 두면 링크 설명 또는 YAML 이름 사용';
+
+  @override
+  String get customOverlayDialerLabel => '릴레이 / dialer-proxy(선택)';
+
+  @override
+  String get customOverlayDialerHint => '다른 사용자 지정 노드 또는 구독의 노드/그룹 이름';
+
+  @override
+  String get customOverlayDialerPick => '기존 아웃바운드 선택';
+
+  @override
+  String get customOverlayDialerDirect => '직접 연결';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return '$target 경유';
+  }
+
+  @override
+  String get customOverlayInjectGroups => '구독 그룹에 자동 삽입';
+
+  @override
+  String get customOverlayInjectGroupsOff => '그룹에 삽입 안 함';
+
+  @override
+  String get customOverlayInvalidSource =>
+      '공유 링크 또는 YAML에서 유효한 프록시를 구문 분석할 수 없습니다.';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return '건너뜀: 활성 프로필에서 릴레이 \"$target\"을(를) 찾을 수 없음';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return '건너뜀: \"$target\" 경유 dialer-proxy 순환 참조';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return '사용자 지정 노드 $count개 저장됨';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => '사용자 지정 노드가 업데이트됨';
+
+  @override
+  String get customOverlayNodeDeleted => '사용자 지정 노드가 삭제됨';
+
+  @override
+  String get customOverlayAntiLeakSection => '유출 방지 및 라우팅';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      '순수 TUN, IPv6 비활성화, Fake-IP DNS 유출 방지, 클라이언트 DoT/DoH 차단, IP 규칙 no-resolve 자동 추가, CN 직접 연결 보장 및 기본 서비스/폴백 그룹이 항상 적용됩니다.';
+
+  @override
+  String get customOverlayStunModeTitle => '해외 WebRTC / STUN';
+
+  @override
+  String get customOverlayStunModeProxy => '폴백 그룹으로 프록시';
+
+  @override
+  String get customOverlayStunModeBlock => '차단 (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'DNS 유출 방지';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + 국내 DoH 직접 연결 + 해외 DoH 프록시 + DoT/DoH 우회 차단';
+
+  @override
+  String get customOverlayBuiltInGroups => '기본 제공 그룹';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc => 'Google, Apple 및 폴백(MATCH) 그룹';
+
+  @override
+  String get customOverlayViewRules => '기본 보호 규칙 보기';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return '고정 규칙 $count개';
+  }
+
+  @override
+  String get customOverlayRulesCopied => '규칙이 클립보드에 복사되었습니다';
+
+  @override
+  String get customOverlayMoveUp => '위로 이동';
+
+  @override
+  String get customOverlayMoveDown => '아래로 이동';
+
+  @override
+  String get customOverlayPasteClipboard => '붙여넣기';
 }

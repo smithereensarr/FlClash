@@ -14,6 +14,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rust_api/rust_api.dart';
 
+const _disabledHotActions = <HotAction>{HotAction.proxy, HotAction.tun};
+
 extension KeyboardModifierExt on KeyboardModifier {
   HotKeyModifier toHotKeyModifier() {
     return switch (this) {
@@ -130,9 +132,8 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
       case HotAction.view:
         unawaited(systemAction.updateVisible());
       case HotAction.proxy:
-        systemAction.updateSystemProxy();
       case HotAction.tun:
-        systemAction.updateTun();
+        return;
       case HotAction.ruleMode:
         setupAction.changeMode(Mode.rule);
       case HotAction.globalMode:
@@ -168,7 +169,8 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
     final specs = [
       if (!isRecording)
         for (final hotKeyAction in ref.read(hotKeyActionsProvider))
-          ?hotKeyAction.toHotKeySpec(),
+          if (!_disabledHotActions.contains(hotKeyAction.action))
+            ?hotKeyAction.toHotKeySpec(),
     ];
     final failed = _register(specs);
     if (!isRecording && mounted) {

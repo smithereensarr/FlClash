@@ -12,6 +12,8 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_config.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_provider.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';

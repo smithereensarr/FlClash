@@ -7529,6 +7529,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @customOverlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Nodes & Anti-Leak'**
+  String get customOverlayTitle;
+
+  /// No description provided for @customOverlayShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Nodes'**
+  String get customOverlayShortTitle;
+
+  /// No description provided for @customOverlayTunEnforced.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN enforced'**
+  String get customOverlayTunEnforced;
+
+  /// No description provided for @customOverlayTunAuthorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to authorize TUN'**
+  String get customOverlayTunAuthorize;
+
+  /// No description provided for @customOverlayVpnEnforced.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforced'**
+  String get customOverlayVpnEnforced;
+
+  /// No description provided for @customOverlayActiveSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String customOverlayActiveSummary(int count);
+
+  /// No description provided for @customOverlayNoNodesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-leak active'**
+  String get customOverlayNoNodesSummary;
+
+  /// No description provided for @customOverlayWarningSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} node warning'**
+  String customOverlayWarningSummary(int count);
+
+  /// No description provided for @customOverlayNodesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Nodes'**
+  String get customOverlayNodesSection;
+
+  /// No description provided for @customOverlayNodesFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled custom nodes are merged into every subscription and automatically inserted into eligible select groups (after the default item).'**
+  String get customOverlayNodesFooter;
+
+  /// No description provided for @customOverlayAddNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Custom Node'**
+  String get customOverlayAddNode;
+
+  /// No description provided for @customOverlayEditNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Custom Node'**
+  String get customOverlayEditNode;
+
+  /// No description provided for @customOverlayEmptyNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom nodes yet. Add share links or Clash YAML proxy snippets to inject them alongside your subscriptions.'**
+  String get customOverlayEmptyNodes;
+
+  /// No description provided for @customOverlaySourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link(s) or Clash YAML'**
+  String get customOverlaySourceLabel;
+
+  /// No description provided for @customOverlaySourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste one or more vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// links, or a Clash YAML proxy snippet'**
+  String get customOverlaySourceHint;
+
+  /// No description provided for @customOverlayNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Node Name (Optional)'**
+  String get customOverlayNameLabel;
+
+  /// No description provided for @customOverlayNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use link remark or YAML name'**
+  String get customOverlayNameHint;
+
+  /// No description provided for @customOverlayDialerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay / dialer-proxy (Optional)'**
+  String get customOverlayDialerLabel;
+
+  /// No description provided for @customOverlayDialerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Another custom node, or a subscription proxy/group name'**
+  String get customOverlayDialerHint;
+
+  /// No description provided for @customOverlayDialerPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick existing outbound'**
+  String get customOverlayDialerPick;
+
+  /// No description provided for @customOverlayDialerDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct outbound'**
+  String get customOverlayDialerDirect;
+
+  /// No description provided for @customOverlayDialerVia.
+  ///
+  /// In en, this message translates to:
+  /// **'via {target}'**
+  String customOverlayDialerVia(String target);
+
+  /// No description provided for @customOverlayInjectGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Inject into subscription groups'**
+  String get customOverlayInjectGroups;
+
+  /// No description provided for @customOverlayInjectGroupsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not injected into groups'**
+  String get customOverlayInjectGroupsOff;
+
+  /// No description provided for @customOverlayInvalidSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not parse a valid proxy from the share link or YAML snippet.'**
+  String get customOverlayInvalidSource;
+
+  /// No description provided for @customOverlayMissingDialer.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped: relay \"{target}\" not found in active profile'**
+  String customOverlayMissingDialer(String target);
+
+  /// No description provided for @customOverlayDialerCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped: dialer-proxy cycle via \"{target}\"'**
+  String customOverlayDialerCycle(String target);
+
+  /// No description provided for @customOverlayNodesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} custom node(s)'**
+  String customOverlayNodesSaved(int count);
+
+  /// No description provided for @customOverlayNodeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom node updated'**
+  String get customOverlayNodeUpdated;
+
+  /// No description provided for @customOverlayNodeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom node deleted'**
+  String get customOverlayNodeDeleted;
+
+  /// No description provided for @customOverlayAntiLeakSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Anti-Leak & Routing'**
+  String get customOverlayAntiLeakSection;
+
+  /// No description provided for @customOverlayAntiLeakFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure TUN, IPv6 disabled, fake-ip DNS anti-leak, client DoT/DoH blocking, automatic no-resolve on IP rules, CN direct guarantees, and built-in service/fallback groups are always active.'**
+  String get customOverlayAntiLeakFooter;
+
+  /// No description provided for @customOverlayStunModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overseas WebRTC / STUN'**
+  String get customOverlayStunModeTitle;
+
+  /// No description provided for @customOverlayStunModeProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy via fallback group'**
+  String get customOverlayStunModeProxy;
+
+  /// No description provided for @customOverlayStunModeBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block (REJECT-DROP)'**
+  String get customOverlayStunModeBlock;
+
+  /// No description provided for @customOverlayDnsHardening.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS Anti-Leak'**
+  String get customOverlayDnsHardening;
+
+  /// No description provided for @customOverlayDnsHardeningDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake-IP + domestic DoH for CN + overseas DoH via proxy + DoT/DoH bypass block'**
+  String get customOverlayDnsHardeningDesc;
+
+  /// No description provided for @customOverlayBuiltInGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in Groups'**
+  String get customOverlayBuiltInGroups;
+
+  /// No description provided for @customOverlayBuiltInGroupsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Google, Apple, and Fallback (MATCH) groups'**
+  String get customOverlayBuiltInGroupsDesc;
+
+  /// No description provided for @customOverlayViewRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in Protection Rules'**
+  String get customOverlayViewRules;
+
+  /// No description provided for @customOverlayViewRulesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pinned rules'**
+  String customOverlayViewRulesSummary(int count);
+
+  /// No description provided for @customOverlayRulesCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules copied to clipboard'**
+  String get customOverlayRulesCopied;
+
+  /// No description provided for @customOverlayMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get customOverlayMoveUp;
+
+  /// No description provided for @customOverlayMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get customOverlayMoveDown;
+
+  /// No description provided for @customOverlayPasteClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get customOverlayPasteClipboard;
 }
 
 class _AppLocalizationsDelegate

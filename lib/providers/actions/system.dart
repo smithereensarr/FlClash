@@ -126,15 +126,21 @@ class SystemAction extends _$SystemAction {
   }
 
   void updateTun() {
-    ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith.tun(enable: !state.tun.enable));
+    if (system.isAndroid) {
+      return;
+    }
+    if (ref.read(authorizedTunEnableProvider) !=
+        TunAuthorizationState.authorized) {
+      unawaited(ref.read(setupActionProvider.notifier).retryTunAuthorization());
+    }
   }
 
   void updateSystemProxy() {
-    ref
-        .read(networkSettingProvider.notifier)
-        .update((state) => state.copyWith(systemProxy: !state.systemProxy));
+    if (ref.read(networkSettingProvider).systemProxy) {
+      ref
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: false));
+    }
   }
 
   Future<void> copyProxyEnv() async {

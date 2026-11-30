@@ -97,7 +97,7 @@ void main() {
     await pumpVpnManager(tester);
     startService();
 
-    updateVpn((state) => state.copyWith(ipv6: !state.ipv6));
+    updateVpn((state) => state.copyWith(allowBypass: !state.allowBypass));
     await settle(tester);
     expect(tip(), findsOneWidget);
 
@@ -108,20 +108,21 @@ void main() {
     await drainTimers(tester);
   });
 
-  testWidgets('a mixed port change asks for a restart under a system proxy', (
-    tester,
-  ) async {
-    await pumpVpnManager(tester);
-    startService();
+  testWidgets(
+    'a mixed port change does not ask for a restart with system proxy disabled',
+    (tester) async {
+      await pumpVpnManager(tester);
+      startService();
 
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(mixedPort: state.mixedPort + 1));
-    await settle(tester);
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith(mixedPort: state.mixedPort + 1));
+      await settle(tester);
 
-    expect(tip(), findsOneWidget);
-    await drainTimers(tester);
-  });
+      expect(tip(), findsNothing);
+      await drainTimers(tester);
+    },
+  );
 
   testWidgets('a route change asks once its routes are computed', (
     tester,
@@ -153,7 +154,7 @@ void main() {
   testWidgets('no tip while no service is running', (tester) async {
     await pumpVpnManager(tester);
 
-    updateVpn((state) => state.copyWith(ipv6: !state.ipv6));
+    updateVpn((state) => state.copyWith(allowBypass: !state.allowBypass));
     await settle(tester);
 
     expect(tip(), findsNothing);
@@ -184,13 +185,13 @@ void main() {
     await pumpVpnManager(tester);
     startService();
 
-    updateVpn((state) => state.copyWith(ipv6: !state.ipv6));
+    updateVpn((state) => state.copyWith(allowBypass: !state.allowBypass));
     await settle(tester);
     expect(tip(), findsOneWidget);
     await outlastTip(tester);
     expect(tip(), findsNothing);
 
-    updateVpn((state) => state.copyWith(ipv6: !state.ipv6));
+    updateVpn((state) => state.copyWith(allowBypass: !state.allowBypass));
     await settle(tester);
 
     expect(tip(), findsNothing);
@@ -202,13 +203,13 @@ void main() {
   ) async {
     await pumpVpnManager(tester);
     startService();
-    updateVpn((state) => state.copyWith(ipv6: !state.ipv6));
+    updateVpn((state) => state.copyWith(allowBypass: !state.allowBypass));
     await settle(tester);
     await outlastTip(tester);
     expect(tip(), findsNothing);
 
     startService();
-    updateVpn((state) => state.copyWith(ipv6: !state.ipv6));
+    updateVpn((state) => state.copyWith(allowBypass: !state.allowBypass));
     await settle(tester);
 
     expect(tip(), findsOneWidget);

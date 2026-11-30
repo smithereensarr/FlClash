@@ -4083,4 +4083,159 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同じフィールドの条件はいずれか一つ、異なるフィールドの条件はすべてに一致します。';
+
+  @override
+  String get customOverlayTitle => 'カスタムノードとリーク防止';
+
+  @override
+  String get customOverlayShortTitle => 'カスタムノード';
+
+  @override
+  String get customOverlayTunEnforced => 'TUN 強制有効';
+
+  @override
+  String get customOverlayTunAuthorize => 'タップして TUN を許可';
+
+  @override
+  String get customOverlayVpnEnforced => '強制有効';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return '$count 件有効';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => 'リーク防止有効';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return '$count 件のノード警告';
+  }
+
+  @override
+  String get customOverlayNodesSection => 'カスタムノード';
+
+  @override
+  String get customOverlayNodesFooter =>
+      '有効なカスタムノードはすべてのサブスクリプションに統合され、対象の手動選択グループ（既定項目の次）へ自動追加されます。';
+
+  @override
+  String get customOverlayAddNode => 'カスタムノードを追加';
+
+  @override
+  String get customOverlayEditNode => 'カスタムノードを編集';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      'カスタムノードはまだありません。共有リンクまたは Clash YAML ノードを追加すると、サブスクリプションのグループへ自動追加されます。';
+
+  @override
+  String get customOverlaySourceLabel => '共有リンクまたは Clash YAML';
+
+  @override
+  String get customOverlaySourceHint =>
+      'vless://、vmess://、trojan://、ss://、hysteria2://、socks5://、http:// リンク、または Clash YAML を貼り付け';
+
+  @override
+  String get customOverlayNameLabel => 'ノード名（任意）';
+
+  @override
+  String get customOverlayNameHint => '空欄の場合はリンクの備考または YAML 名を使用';
+
+  @override
+  String get customOverlayDialerLabel => 'リレー / dialer-proxy（任意）';
+
+  @override
+  String get customOverlayDialerHint => '他のカスタムノード名、またはサブスクリプションのノード/グループ名';
+
+  @override
+  String get customOverlayDialerPick => '既存のノード/グループから選択';
+
+  @override
+  String get customOverlayDialerDirect => '直接接続';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return '$target 経由';
+  }
+
+  @override
+  String get customOverlayInjectGroups => 'サブスクリプションのグループに追加';
+
+  @override
+  String get customOverlayInjectGroupsOff => 'グループへ追加しない';
+
+  @override
+  String get customOverlayInvalidSource => '共有リンクまたは YAML から有効なノードを解析できませんでした。';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return 'スキップ：現在のプロファイルにリレー「$target」が見つかりません';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return 'スキップ：「$target」経由の dialer-proxy が循環しています';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return '$count 件のカスタムノードを保存しました';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => 'カスタムノードを更新しました';
+
+  @override
+  String get customOverlayNodeDeleted => 'カスタムノードを削除しました';
+
+  @override
+  String get customOverlayAntiLeakSection => 'リーク防止とルーティング';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      '純粋 TUN、IPv6 無効化、Fake-IP DNS リーク防止、クライアント DoT/DoH ブロック、IP ルールへの no-resolve 自動付与、国内直結保証、および内蔵サービス/フォールバックグループが常時有効です。';
+
+  @override
+  String get customOverlayStunModeTitle => '海外 WebRTC / STUN';
+
+  @override
+  String get customOverlayStunModeProxy => 'フォールバックグループ経由でプロキシ';
+
+  @override
+  String get customOverlayStunModeBlock => 'ブロック (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'DNS リーク防止';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + 国内 DoH 直結 + 海外 DoH プロキシ + DoT/DoH バイパス遮断';
+
+  @override
+  String get customOverlayBuiltInGroups => '内蔵グループ';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc =>
+      'Google・Apple・フォールバック（MATCH）グループ';
+
+  @override
+  String get customOverlayViewRules => '内蔵保護ルールを表示';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return '固定ルール $count 件';
+  }
+
+  @override
+  String get customOverlayRulesCopied => 'ルールをクリップボードにコピーしました';
+
+  @override
+  String get customOverlayMoveUp => '上へ移動';
+
+  @override
+  String get customOverlayMoveDown => '下へ移動';
+
+  @override
+  String get customOverlayPasteClipboard => '貼り付け';
 }

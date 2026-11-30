@@ -1421,5 +1421,99 @@
       }
     }
   },
-  "httpConditionTip": "Conditions on one field match any of them, on different fields all."
+  "httpConditionTip": "Conditions on one field match any of them, on different fields all.",
+  "customOverlayTitle": "Custom Nodes & Anti-Leak",
+  "customOverlayShortTitle": "Custom Nodes",
+  "customOverlayTunEnforced": "TUN enforced",
+  "customOverlayTunAuthorize": "Tap to authorize TUN",
+  "customOverlayVpnEnforced": "Enforced",
+  "customOverlayActiveSummary": "{count} active",
+  "@customOverlayActiveSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customOverlayNoNodesSummary": "Anti-leak active",
+  "customOverlayWarningSummary": "{count} node warning",
+  "@customOverlayWarningSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customOverlayNodesSection": "Custom Nodes",
+  "customOverlayNodesFooter": "Enabled custom nodes are merged into every subscription and automatically inserted into eligible select groups (after the default item).",
+  "customOverlayAddNode": "Add Custom Node",
+  "customOverlayEditNode": "Edit Custom Node",
+  "customOverlayEmptyNodes": "No custom nodes yet. Add share links or Clash YAML proxy snippets to inject them alongside your subscriptions.",
+  "customOverlaySourceLabel": "Share link(s) or Clash YAML",
+  "customOverlaySourceHint": "Paste one or more vless://, vmess://, trojan://, ss://, hysteria2://, socks5://, http:// links, or a Clash YAML proxy snippet",
+  "customOverlayNameLabel": "Node Name (Optional)",
+  "customOverlayNameHint": "Leave empty to use link remark or YAML name",
+  "customOverlayDialerLabel": "Relay / dialer-proxy (Optional)",
+  "customOverlayDialerHint": "Another custom node, or a subscription proxy/group name",
+  "customOverlayDialerPick": "Pick existing outbound",
+  "customOverlayDialerDirect": "Direct outbound",
+  "customOverlayDialerVia": "via {target}",
+  "@customOverlayDialerVia": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "customOverlayInjectGroups": "Inject into subscription groups",
+  "customOverlayInjectGroupsOff": "Not injected into groups",
+  "customOverlayInvalidSource": "Could not parse a valid proxy from the share link or YAML snippet.",
+  "customOverlayMissingDialer": "Skipped: relay \"{target}\" not found in active profile",
+  "@customOverlayMissingDialer": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "customOverlayDialerCycle": "Skipped: dialer-proxy cycle via \"{target}\"",
+  "@customOverlayDialerCycle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "customOverlayNodesSaved": "Saved {count} custom node(s)",
+  "@customOverlayNodesSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customOverlayNodeUpdated": "Custom node updated",
+  "customOverlayNodeDeleted": "Custom node deleted",
+  "customOverlayAntiLeakSection": "Anti-Leak & Routing",
+  "customOverlayAntiLeakFooter": "Pure TUN, IPv6 disabled, fake-ip DNS anti-leak, client DoT/DoH blocking, automatic no-resolve on IP rules, CN direct guarantees, and built-in service/fallback groups are always active.",
+  "customOverlayStunModeTitle": "Overseas WebRTC / STUN",
+  "customOverlayStunModeProxy": "Proxy via fallback group",
+  "customOverlayStunModeBlock": "Block (REJECT-DROP)",
+  "customOverlayDnsHardening": "DNS Anti-Leak",
+  "customOverlayDnsHardeningDesc": "Fake-IP + domestic DoH for CN + overseas DoH via proxy + DoT/DoH bypass block",
+  "customOverlayBuiltInGroups": "Built-in Groups",
+  "customOverlayBuiltInGroupsDesc": "Google, Apple, and Fallback (MATCH) groups",
+  "customOverlayViewRules": "Built-in Protection Rules",
+  "customOverlayViewRulesSummary": "{count} pinned rules",
+  "@customOverlayViewRulesSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customOverlayRulesCopied": "Rules copied to clipboard",
+  "customOverlayMoveUp": "Move up",
+  "customOverlayMoveDown": "Move down",
+  "customOverlayPasteClipboard": "Paste"
 }

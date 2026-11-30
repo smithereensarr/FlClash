@@ -4036,4 +4036,159 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get httpConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
+
+  @override
+  String get customOverlayTitle => '自定义节点与防泄露';
+
+  @override
+  String get customOverlayShortTitle => '自定义节点';
+
+  @override
+  String get customOverlayTunEnforced => '已强制启用 TUN';
+
+  @override
+  String get customOverlayTunAuthorize => '点击授予 TUN 权限';
+
+  @override
+  String get customOverlayVpnEnforced => '已强制开启';
+
+  @override
+  String customOverlayActiveSummary(int count) {
+    return '已启用 $count 个节点';
+  }
+
+  @override
+  String get customOverlayNoNodesSummary => '防泄露已开启';
+
+  @override
+  String customOverlayWarningSummary(int count) {
+    return '$count 个节点异常';
+  }
+
+  @override
+  String get customOverlayNodesSection => '自定义节点';
+
+  @override
+  String get customOverlayNodesFooter =>
+      '启用的自定义节点会自动合并到所有订阅中，并注入符合条件的手动选择分组（插在默认项之后）。';
+
+  @override
+  String get customOverlayAddNode => '添加自定义节点';
+
+  @override
+  String get customOverlayEditNode => '编辑自定义节点';
+
+  @override
+  String get customOverlayEmptyNodes =>
+      '暂无自定义节点。添加分享链接或 Clash YAML 节点片段后，会自动注入到你的订阅分组中。';
+
+  @override
+  String get customOverlaySourceLabel => '分享链接或 Clash YAML 节点';
+
+  @override
+  String get customOverlaySourceHint =>
+      '粘贴一条或多条 vless://、vmess://、trojan://、ss://、hysteria2://、socks5://、http:// 链接，或 Clash YAML 节点片段';
+
+  @override
+  String get customOverlayNameLabel => '节点名称（可选）';
+
+  @override
+  String get customOverlayNameHint => '留空则使用链接备注或 YAML 中的名称';
+
+  @override
+  String get customOverlayDialerLabel => '前置代理 dialer-proxy（可选）';
+
+  @override
+  String get customOverlayDialerHint => '填写其他自定义节点名，或订阅中的节点/策略组名';
+
+  @override
+  String get customOverlayDialerPick => '从现有节点或分组选择';
+
+  @override
+  String get customOverlayDialerDirect => '直连出站';
+
+  @override
+  String customOverlayDialerVia(String target) {
+    return '经由 $target';
+  }
+
+  @override
+  String get customOverlayInjectGroups => '自动注入订阅分组';
+
+  @override
+  String get customOverlayInjectGroupsOff => '不注入订阅分组';
+
+  @override
+  String get customOverlayInvalidSource =>
+      '无法从输入解析出有效节点，请检查分享链接或 Clash YAML 格式。';
+
+  @override
+  String customOverlayMissingDialer(String target) {
+    return '已跳过：当前订阅中找不到前置代理「$target」';
+  }
+
+  @override
+  String customOverlayDialerCycle(String target) {
+    return '已跳过：经由「$target」存在前置代理环路';
+  }
+
+  @override
+  String customOverlayNodesSaved(int count) {
+    return '已保存 $count 个自定义节点';
+  }
+
+  @override
+  String get customOverlayNodeUpdated => '已更新自定义节点';
+
+  @override
+  String get customOverlayNodeDeleted => '已删除自定义节点';
+
+  @override
+  String get customOverlayAntiLeakSection => '防泄露与分流';
+
+  @override
+  String get customOverlayAntiLeakFooter =>
+      '纯 TUN、禁用 IPv6、Fake-IP DNS 防泄露、客户端 DoT/DoH 旁路阻断、IP 规则自动补 no-resolve、大陆直连保障以及内置服务与兜底分组均已持续生效。';
+
+  @override
+  String get customOverlayStunModeTitle => '海外 WebRTC / STUN 策略';
+
+  @override
+  String get customOverlayStunModeProxy => '走兜底分流代理';
+
+  @override
+  String get customOverlayStunModeBlock => '直接拦截 (REJECT-DROP)';
+
+  @override
+  String get customOverlayDnsHardening => 'DNS 防泄露';
+
+  @override
+  String get customOverlayDnsHardeningDesc =>
+      'Fake-IP + 国内 DoH 直连 + 海外 DoH 走代理 + 阻断 DoT/DoH 旁路';
+
+  @override
+  String get customOverlayBuiltInGroups => '内置分流分组';
+
+  @override
+  String get customOverlayBuiltInGroupsDesc => '谷歌服务、苹果服务、兜底分流（接管 MATCH）';
+
+  @override
+  String get customOverlayViewRules => '查看内置防护规则';
+
+  @override
+  String customOverlayViewRulesSummary(int count) {
+    return '内置置顶规则 $count 条';
+  }
+
+  @override
+  String get customOverlayRulesCopied => '规则已复制到剪贴板';
+
+  @override
+  String get customOverlayMoveUp => '上移';
+
+  @override
+  String get customOverlayMoveDown => '下移';
+
+  @override
+  String get customOverlayPasteClipboard => '粘贴';
 }

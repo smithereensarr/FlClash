@@ -190,14 +190,7 @@ class AppTray implements TrayPort {
         TrayMenuCheckbox(
           label: appLocalizations.tun,
           checked: trayState.tunEnable,
-          detail: shortcut(HotAction.tun),
           onSelected: systemAction.updateTun,
-        ),
-        TrayMenuCheckbox(
-          label: appLocalizations.systemProxy,
-          checked: trayState.systemProxy,
-          detail: shortcut(HotAction.proxy),
-          onSelected: systemAction.updateSystemProxy,
         ),
         const TrayMenuSeparator(),
       ],

@@ -41,10 +41,7 @@ List<(String, List<HotAction>)> _sections(AppLocalizations appLocalizations) {
         HotAction.directMode,
       ],
     ),
-    (
-      appLocalizations.network,
-      const [HotAction.proxy, HotAction.tun, HotAction.copyEnv],
-    ),
+    (appLocalizations.network, const [HotAction.copyEnv]),
     (
       appLocalizations.proxies,
       const [HotAction.delayTest, HotAction.updateProfiles],

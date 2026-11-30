@@ -3,9 +3,11 @@ import 'dart:ui' show Brightness, Color;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -316,20 +318,26 @@ void main() {
 
     tearDown(() => container.dispose());
 
-    test('updateTun flips the patched Core tun flag', () {
-      final before = container.read(patchClashConfigProvider).tun.enable;
+    test('updateTun keeps TUN enforced when already authorized', () {
+      container.read(authorizedTunEnableProvider.notifier).value =
+          TunAuthorizationState.authorized;
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith.tun(enable: true));
 
       container.read(systemActionProvider.notifier).updateTun();
 
-      expect(container.read(patchClashConfigProvider).tun.enable, !before);
+      expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
     });
 
-    test('updateSystemProxy flips the system proxy flag', () {
-      final before = container.read(networkSettingProvider).systemProxy;
+    test('updateSystemProxy forces the system proxy flag off', () {
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: true));
 
       container.read(systemActionProvider.notifier).updateSystemProxy();
 
-      expect(container.read(networkSettingProvider).systemProxy, !before);
+      expect(container.read(networkSettingProvider).systemProxy, isFalse);
     });
 
     test('updateAutoLaunch flips the auto launch flag', () {

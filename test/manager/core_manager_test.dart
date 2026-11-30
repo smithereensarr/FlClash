@@ -4,6 +4,8 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_config.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_provider.dart';
 import 'package:fl_clash/manager/core_manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -22,6 +24,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../helpers/app_paths.dart';
+import '../helpers/preferences.dart';
 import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/test_app.dart';
@@ -100,6 +103,9 @@ Future<ProviderContainer> _pumpCoreManager(
       coreHandlerProvider.overrideWithValue(
         CoreController.scoped(coreInterface),
       ),
+      authorizedTunEnableProvider.overrideWithBuild(
+        (_, _) => TunAuthorizationState.authorized,
+      ),
       ...overrides,
     ],
   );
@@ -159,6 +165,7 @@ void main() {
       'core_manager_test',
     );
     await useAppPaths(profileSwitchTempDir);
+    await mockPreferences();
   });
 
   tearDownAll(() {
@@ -433,6 +440,12 @@ void main() {
 
     expect(setupAction.applies, 2);
     expect(setupAction.updates, 0);
+
+    await container
+        .read(customOverlayProvider.notifier)
+        .setStunMode(OverseasStunMode.block);
+    await tester.pump();
+    expect(setupAction.applies, 3);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

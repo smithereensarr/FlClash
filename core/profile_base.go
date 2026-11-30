@@ -125,7 +125,7 @@ func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
 	if buf, err = age.DecryptBytes(buf); err != nil {
 		return nil, fmt.Errorf("decrypt config error: %w", err)
 	}
-	retag := bytes.Contains(buf, []byte("short-id"))
+	retag := bytes.Contains(buf, []byte("short-id")) || strings.Contains(base.Overlay, "short-id")
 	var profileDocument, overlayDocument yaml.Node
 	if err := yaml.Unmarshal(buf, &profileDocument); err != nil {
 		return nil, err
@@ -152,6 +152,9 @@ func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
 	}
 	if rules != nil {
 		setMappingValue(root, "rules", rules)
+	}
+	if err := applyCustomOverlay(root, profile); err != nil {
+		return nil, err
 	}
 	if retag {
 		retagShortIDs(root)

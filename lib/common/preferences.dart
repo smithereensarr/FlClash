@@ -5,6 +5,7 @@ import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_config.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -177,6 +178,35 @@ class Preferences {
   Future<void> saveBootRecord(BootRecord record) async {
     final sharedPreferencesIns = await _store.value;
     await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
+  }
+
+  Future<CustomOverlayConfig> getCustomOverlayConfig() async {
+    try {
+      final sharedPreferencesIns = await _store.value;
+      final raw = sharedPreferencesIns?.getString(customOverlayPrefsKey);
+      if (raw == null) {
+        return const CustomOverlayConfig();
+      }
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return const CustomOverlayConfig();
+      }
+      return CustomOverlayConfig.fromJson(Map<String, Object?>.from(decoded));
+    } catch (e) {
+      commonPrint.log(
+        'getCustomOverlayConfig error ${e.toString()}',
+        logLevel: LogLevel.warning,
+      );
+      return const CustomOverlayConfig();
+    }
+  }
+
+  Future<void> saveCustomOverlayConfig(CustomOverlayConfig config) async {
+    final sharedPreferencesIns = await _store.value;
+    await sharedPreferencesIns?.setString(
+      customOverlayPrefsKey,
+      json.encode(config.toJson()),
+    );
   }
 
   Future<void> clearPreferences() async {

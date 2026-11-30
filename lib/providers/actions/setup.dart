@@ -7,6 +7,7 @@ typedef _SetupInputs = (
   PatchClashConfig,
   NetworkProps,
   SetupParams,
+  CustomOverlayConfig,
 );
 
 typedef BuiltProfile = ({
@@ -401,7 +402,7 @@ class SetupAction extends _$SetupAction {
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
       final patchConfig = ref.read(patchClashConfigProvider);
-      final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+      final shouldContinueSetup = await requestAdmin(!system.isAndroid);
       if (!shouldContinueSetup) {
         await _restartCoreAfterAuthorization();
         return;
@@ -454,6 +455,15 @@ class SetupAction extends _$SetupAction {
     }
   }
 
+  Future<void> retryTunAuthorization() async {
+    if (system.isAndroid) {
+      return;
+    }
+    ref.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.none;
+    await applyProfile(force: true);
+  }
+
   /// For leaving an editor: a profile whose inputs match the config the Core
   /// already runs is not rebuilt, which on a large profile takes a while.
   void autoApplyProfile() {
@@ -491,6 +501,7 @@ class SetupAction extends _$SetupAction {
           _effectivePatchConfig(ref.read(patchClashConfigProvider)),
           ref.read(networkSettingProvider),
           _appliedParams,
+          ref.read(customOverlayProvider),
         );
   }
 
@@ -548,7 +559,7 @@ class SetupAction extends _$SetupAction {
   /// the apply inside the restart must not hand off to the restart it runs in.
   /// Returns whether it was granted now.
   Future<bool> _authorizeTunBeforeRestart() async {
-    return !await requestAdmin(ref.read(patchClashConfigProvider).tun.enable);
+    return !await requestAdmin(!system.isAndroid);
   }
 
   void _forgetTunAuthorization() {
@@ -562,34 +573,47 @@ class SetupAction extends _$SetupAction {
     required PatchClashConfig patchConfig,
   }) async {
     final profileId = setupState.profileId;
-    if (profileId == null) {
-      final yaml = await encodeYamlTask(
-        inboundConfigOf(
-          patchConfig,
-          authentication: ref
-              .read(networkSettingProvider)
-              .authentication
-              .credentials,
-        ),
-      );
-      return (
-        yaml: yaml,
-        md5: yaml.toMd5(),
-        counts: configCountsOf(const {}),
-        base: null,
-      );
-    }
     final defaultUA = globalState.packageInfo.ua;
+    final safeMode = ref.read(safeModeProvider);
+    final overlayConfig = ref.read(customOverlayProvider);
     final networkSetting = ref.read(
       networkSettingProvider.select(
         (state) => (
-          appendSystemDns: state.appendSystemDns,
           bypassPrivateRoute: state.bypassPrivateRoute,
           authentication: state.authentication,
         ),
       ),
     );
-    final appendSystemDns = networkSetting.appendSystemDns;
+    if (profileId == null) {
+      ref
+          .read(customOverlayProfileOutboundsProvider.notifier)
+          .updateOutbounds(const <String>{});
+      final overlayRuntime = resolveCustomOverlayRuntime(
+        overlayConfig,
+        availableOutbounds: const <String>{},
+      );
+      final res = await makeRealProfileTask(
+        MakeRealProfileState(
+          rules: const [],
+          proxyGroups: const [],
+          profilesPath: '',
+          profileId: 0,
+          rawConfig: const <String, dynamic>{},
+          realPatchConfig: patchConfig,
+          bypassPrivateRoute: networkSetting.bypassPrivateRoute,
+          appendSystemDns: false,
+          defaultTunDnsMode: system.isMacOS ? 'native' : null,
+          addedRules: const [],
+          defaultUA: defaultUA,
+          authentication: networkSetting.authentication.credentials,
+          safeMode: safeMode,
+        ),
+        customOverlay: overlayRuntime,
+        hasProfileBase: false,
+        enforceStrictRoute: !system.isAndroid,
+      );
+      return (yaml: res.yaml, md5: res.md5, counts: res.counts, base: null);
+    }
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
     final hasScript = scriptContent?.isNotEmpty == true;
@@ -614,6 +638,24 @@ class SetupAction extends _$SetupAction {
     final hasCustomExit =
         setupState.addedRules.any((rule) => rule.customExit) ||
         setupState.mitmModules.isNotEmpty;
+    final needsProfileOutbounds =
+        hasCustomExit ||
+        overlayConfig.nodes.any((node) => node.enabled && node.hasDialerProxy);
+    final profileOutbounds = profileBase != null
+        ? (needsProfileOutbounds
+              ? await _outboundNamesOf(profileId, profileBase.base.digest)
+              : null)
+        : {
+            ...outboundNamesOf(rawConfig),
+            for (final group in proxyGroups) group.name,
+          };
+    ref
+        .read(customOverlayProfileOutboundsProvider.notifier)
+        .updateOutbounds(profileOutbounds);
+    final overlayRuntime = resolveCustomOverlayRuntime(
+      overlayConfig,
+      availableOutbounds: profileOutbounds,
+    );
     final injected = await _resolveInjectedProviders(
       setupState,
       proxyGroups: proxyGroups,
@@ -631,7 +673,7 @@ class SetupAction extends _$SetupAction {
         realPatchConfig: patchConfig,
         overrides: setupState.overrides,
         bypassPrivateRoute: networkSetting.bypassPrivateRoute,
-        appendSystemDns: appendSystemDns,
+        appendSystemDns: false,
         // sing-tun points the system resolver at the TUN by default with
         // auto-route everywhere but macOS, where native does it through a
         // dynamic store entry that configd drops when the Core exits.
@@ -641,14 +683,17 @@ class SetupAction extends _$SetupAction {
         authentication: networkSetting.authentication.credentials,
         exitTargets: setupState.exitTargets,
         outboundNames: profileBase != null && hasCustomExit
-            ? await _outboundNamesOf(profileId, profileBase.base.digest)
+            ? profileOutbounds
             : null,
         defaultExitTarget: profileBase == null
             ? null
             : lastMatchTarget(profileBase.base.matchRules),
-        safeMode: ref.read(safeModeProvider),
+        safeMode: safeMode,
         mitmModules: setupState.mitmModules,
       ),
+      customOverlay: overlayRuntime,
+      hasProfileBase: profileBase != null,
+      enforceStrictRoute: !system.isAndroid,
     );
     if (profileBase == null) {
       return (yaml: res.yaml, md5: res.md5, counts: res.counts, base: null);
@@ -746,8 +791,13 @@ class SetupAction extends _$SetupAction {
   }
 
   PatchClashConfig _effectivePatchConfig(PatchClashConfig patchConfig) {
+    final sanitizedKeys = patchConfig.generalOverrideKeys
+        .where((key) => key != GeneralOverrideKey.ipv6)
+        .toSet();
     if (ref.read(safeModeProvider)) {
       return patchConfig.copyWith(
+        ipv6: false,
+        generalOverrideKeys: sanitizedKeys,
         tun: patchConfig.tun.copyWith(enable: false),
         externalController: ExternalControllerStatus.close,
       );
@@ -756,9 +806,9 @@ class SetupAction extends _$SetupAction {
         ref.read(authorizedTunEnableProvider) ==
         TunAuthorizationState.authorized;
     return patchConfig.copyWith(
-      tun: patchConfig.tun.copyWith(
-        enable: patchConfig.tun.enable && authorized,
-      ),
+      ipv6: false,
+      generalOverrideKeys: sanitizedKeys,
+      tun: patchConfig.tun.copyWith(enable: !system.isAndroid && authorized),
       externalController: patchConfig.secret.isEmpty
           ? ExternalControllerStatus.close
           : patchConfig.externalController,
@@ -795,10 +845,7 @@ class SetupAction extends _$SetupAction {
         authorizationNotifier.value = TunAuthorizationState.authorized;
         return true;
       case AuthorizeCode.error:
-        authorizationNotifier.value = TunAuthorizationState.none;
-        ref
-            .read(patchClashConfigProvider.notifier)
-            .update((state) => state.copyWith.tun(enable: false));
+        authorizationNotifier.value = TunAuthorizationState.unauthorized;
         dialogs.showBanner(
           currentAppLocalizations.tunAuthorizationFailed,
           level: BannerLevel.error,
@@ -843,13 +890,14 @@ class SetupAction extends _$SetupAction {
     }
     commonPrint.log('setup ===> ${profile?.realLabel}');
     final patchConfig = ref.read(patchClashConfigProvider);
-    final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+    final shouldContinueSetup = await requestAdmin(!system.isAndroid);
     if (!shouldContinueSetup) {
       return _SetupTaskResult.handoffToCoreRestart;
     }
     final pushWatch = Stopwatch()..start();
     final realPatchConfig = _effectivePatchConfig(patchConfig);
     final networkSetting = ref.read(networkSettingProvider);
+    final overlayConfig = ref.read(customOverlayProvider);
     SetupState? setupState;
     final realProfile = await globalState.safeRun(() async {
       final state = await ref.read(setupStateProvider(profile?.id).future);
@@ -864,6 +912,7 @@ class SetupAction extends _$SetupAction {
         realPatchConfig,
         networkSetting,
         _appliedParams,
+        overlayConfig,
       ),
       _ => null,
     };

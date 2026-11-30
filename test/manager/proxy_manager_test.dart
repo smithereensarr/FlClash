@@ -91,7 +91,7 @@ void main() {
 
     final state = container.read(proxyStateProvider);
     expect(state.isStart, isTrue);
-    expect(state.systemProxy, isTrue);
+    expect(state.systemProxy, isFalse);
     expect(state.port, 7892);
   });
 

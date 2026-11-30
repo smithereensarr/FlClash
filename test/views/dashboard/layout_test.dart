@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/custom_overlay/custom_overlay_card.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -102,8 +103,8 @@ void main() {
     final current = rectOf(tester, CurrentOutboundCard);
     final upload = rectOf(tester, SpeedCard);
     final mode = rectOf(tester, OutboundModeBar);
-    final systemProxy = tester.getRect(find.byType(NetworkTakeoverTile).first);
-    final tun = tester.getRect(find.byType(NetworkTakeoverTile).last);
+    final customOverlay = tester.getRect(find.byType(CustomOverlayTile));
+    final tun = tester.getRect(find.byType(NetworkTakeoverTile));
     final intranet = rectOf(tester, IntranetIpCard);
     final profile = rectOf(tester, ProfilesCard);
     final service = rectOf(tester, ServiceStatusCard);
@@ -116,7 +117,7 @@ void main() {
     expect(mode.top, current.bottom + 16);
     expect(mode.height, 64);
     expect(mode.width, closeTo(current.width, 0.01));
-    expect(systemProxy.left, closeTo(upload.left, 0.01));
+    expect(customOverlay.left, closeTo(upload.left, 0.01));
     expect(tun.right, closeTo(upload.right + 16 + upload.width, 0.01));
     expect(intranet.top, mode.bottom + 16);
     expect(intranet.height, 176);

@@ -137,7 +137,12 @@ void main() {
       );
       await _pumpView(tester, container);
 
+      const hidden = {HotAction.proxy, HotAction.tun};
       for (final action in HotAction.values) {
+        if (hidden.contains(action)) {
+          expect(find.text(action.label), findsNothing, reason: action.name);
+          continue;
+        }
         await tester.scrollUntilVisible(find.text(action.label), 100);
         expect(find.text(action.label), findsOne, reason: action.name);
       }
